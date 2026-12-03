@@ -278,10 +278,10 @@ export default function Contact({ pageContent = null }) {
 
   const defaultDescription = isResearchPaperPreset
     ? (isCn
-        ? `申请研究报告发票及访问许可: "${presetPaper || '中国跨境出海蓝皮书 2026'}" (许可方案: ${presetTier === 'corp' ? '企业版 - $499 USD' : '高管版 - $99 USD'})。请提供官方发票与付款详情。`
+        ? `申请登记研究报告早期获取与合作意向: "${presetPaper || '中国跨境出海蓝皮书 2026'}"。请在功能正式上线时联系我们。`
         : isId
-        ? `Permohonan Faktur & Lisensi Dokumen Riset: "${presetPaper || 'China Cross-Border Blueprint 2026'}" (Paket Lisensi: ${presetTier === 'corp' ? 'Korporat - Rp 7.490.000' : 'Eksekutif - Rp 1.490.000'}). Mohon kirimkan instruksi pembayaran dan faktur pajak perusahaan.`
-        : `Request for Invoice & Paper License Access: "${presetPaper || 'China Cross-Border Blueprint 2026'}" (License Tier: ${presetTier === 'corp' ? 'Corporate - $499 USD' : 'Executive - $99 USD'}). Please provide official invoice and payment details.`)
+        ? `Permohonan Informasi & Akses Awal Dokumen Riset: "${presetPaper || 'China Cross-Border Blueprint 2026'}". Mohon informasikan saat fitur akses riset berbayar resmi diluncurkan.`
+        : `Request for Early Information & Access Inquiry: "${presetPaper || 'China Cross-Border Blueprint 2026'}". Please notify us once full access launches.`)
     : '';
 
   const [formData, setFormData] = useState({

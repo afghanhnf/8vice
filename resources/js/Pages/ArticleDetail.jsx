@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useRef, useMemo } from 'react';
+import { createPortal } from 'react-dom';
 import SeoHead from '@/Components/SeoHead';
 import Link from '@/Components/LocalizedLink';
 import MainLayout from '@/Layouts/MainLayout';
@@ -7,179 +8,7 @@ import { getArticleExtras } from '@/data/articleExtras';
 import { getResearchPaperBySlug } from '@/data/researchPapers';
 import { normalizeResearchPaper } from '@/utils/researchPaperHelper';
 
-/* ============================================================================
-   Helper: Curated Contextual Gallery Images & Backlink Graph by Category/Slug
-   ============================================================================ */
-function getContextualMediaAndBacklinks(insight, isId, isCn) {
-  const cat = (insight?.cat || '').toLowerCase();
-  const slug = (insight?.slug || '').toLowerCase();
-
-  let gallery = [
-    {
-      src: '/images/china_city_network.webp',
-      tag: isCn ? '双边经济走廊' : isId ? 'KORIDOR BILATERAL' : 'BILATERAL CORRIDOR',
-      caption: isCn
-        ? '连接中国与印度尼西亚主要经济枢纽的战略商业生态与投资网络。'
-        : isId
-        ? 'Konektivitas ekosistem bisnis dan investasi strategis antara pusat ekonomi Tiongkok dan Indonesia.'
-        : 'Strategic business ecosystem and investment connectivity linking major Chinese and Indonesian economic hubs.'
-    },
-    {
-      src: '/images/industry_infrastructure.webp',
-      tag: isCn ? '基础设施与产业园区' : isId ? 'INFRASTRUKTUR & INDUSTRI' : 'INFRASTRUCTURE & INDUSTRY',
-      caption: isCn
-        ? '横跨爪哇岛及外岛经济走廊的综合工业园区开发、港口物流与下游供应链体系。'
-        : isId
-        ? 'Pengembangan kawasan industri terpadu, logistik pelabuhan, dan rantai pasok hilirisasi di koridor Jawa dan luar Jawa.'
-        : 'Integrated industrial estate development, port logistics, and downstream supply chains across Java and outer islands.'
-    },
-    {
-      src: '/images/china_tech_hub.webp',
-      tag: isCn ? '数字生态与监管合规' : isId ? 'EKOSISTEM DIGITAL & REGULASI' : 'DIGITAL ECOSYSTEM & POLICY',
-      caption: isCn
-        ? '数字基础设施转型、跨境数据合规管理及企业级技术应用落地。'
-        : isId
-        ? 'Transformasi infrastruktur digital, kepatuhan data lintas batas, dan adopsi teknologi enterprise.'
-        : 'Digital infrastructure transformation, cross-border data compliance, and enterprise technology adoption.'
-    }
-  ];
-
-  if (cat.includes('digital') || cat.includes('tech') || cat.includes('finance') || slug.includes('qris') || slug.includes('pdp')) {
-    gallery = [
-      {
-        src: '/images/industry_technology.webp',
-        tag: isCn ? '金融科技与数字生态' : isId ? 'TEKNOLOGI & PEMBAYARAN' : 'FINTECH & DIGITAL ECOSYSTEM',
-        caption: isCn
-          ? '跨境支付互联互通、本地化云架构及印中数字平台生态系统。'
-          : isId
-          ? 'Integrasi pembayaran lintas batas, arsitektur cloud lokal, dan ekosistem platform digital Indonesia–Tiongkok.'
-          : 'Cross-border payment integration, localized cloud architecture, and Indonesia–China digital platform ecosystems.'
-      },
-      {
-        src: '/images/china_tech_hub.webp',
-        tag: isCn ? '数据治理与合规' : isId ? 'KEPATUHAN & TATA KELOLA DATA' : 'DATA GOVERNANCE & COMPLIANCE',
-        caption: isCn
-          ? '个人数据保护法（UU PDP）合规落地与企业级系统本土化部署。'
-          : isId
-          ? 'Implementasi kepatuhan regulasi perlindungan data (UU PDP) dan lokalisasi sistem enterprise.'
-          : 'Implementation of Personal Data Protection (UU PDP) compliance and enterprise system localization.'
-      },
-      {
-        src: '/images/city_orbiting_cards.webp',
-        tag: isCn ? '商业数字化转型' : isId ? 'TRANSFORMASI KOMERSIAL' : 'COMMERCIAL TRANSFORMATION',
-        caption: isCn
-          ? '中国科技创新企业与印尼银行、零售及消费网络的深度协同。'
-          : isId
-          ? 'Sinergi antara inovator teknologi Tiongkok dengan jaringan perbankan, ritel, dan konsumen Indonesia.'
-          : 'Synergy between Chinese technology innovators and Indonesian banking, retail, and consumer networks.'
-      }
-    ];
-  } else if (cat.includes('consumer') || cat.includes('retail') || slug.includes('ecommerce')) {
-    gallery = [
-      {
-        src: '/images/industry_trade.webp',
-        tag: isCn ? '分销与现代零售渠道' : isId ? 'DISTRIBUSI & RITEL MODERN' : 'DISTRIBUTION & MODERN RETAIL',
-        caption: isCn
-          ? '印尼市场的多级分销网络以及现代与传统零售渠道的深度适配。'
-          : isId
-          ? 'Jaringan distribusi multi-tier dan adaptasi saluran ritel modern maupun tradisional di pasar Indonesia.'
-          : 'Multi-tier distribution networks and adaptation across modern and traditional retail channels in Indonesia.'
-      },
-      {
-        src: '/images/industry_creative.webp',
-        tag: isCn ? '品牌本土化与直播电商' : isId ? 'LOKALISASI MEREK & LIVE COMMERCE' : 'BRAND LOCALIZATION & LIVE COMMERCE',
-        caption: isCn
-          ? '赋能消费市场渗透的品牌传播策略、直播电商基地与本土达人合作。'
-          : isId
-          ? 'Strategi komunikasi merek, studio live-commerce, dan kemitraan kreator lokal untuk penetrasi konsumen.'
-          : 'Brand communication strategy, live-commerce studios, and local creator partnerships for consumer penetration.'
-      },
-      {
-        src: '/images/china_trade_port.webp',
-        tag: isCn ? '跨境供应链体系' : isId ? 'RANTAI PASOK LINTAS BATAS' : 'CROSS-BORDER SUPPLY CHAIN',
-        caption: isCn
-          ? '通过印尼本土外资企业（PT PMA）、保税仓及产品合规认证实现的合规进口便利化。'
-          : isId
-          ? 'Fasilitasi impor resmi melalui entitas PT PMA lokal, gudang berikat, dan sertifikasi produk.'
-          : 'Compliant import facilitation through local PT PMA entities, bonded warehousing, and product certification.'
-      }
-    ];
-  }
-
-  /* Connected Knowledge Graph Backlinks (Services, Industries, Gateway) */
-  const ecosystemBacklinks = [
-    {
-      type: isCn ? '相关核心服务' : isId ? 'Layanan Terkait' : 'Core Service Backlink',
-      title: isCn ? '战略咨询与市场准入' : 'Strategic Advisory & Market Entry',
-      desc: isCn
-        ? '商业可行性研究、监管路线图及印中市场准入架构设计。'
-        : isId
-        ? 'Studi kelayakan komersial, peta jalan regulasi, dan struktur masuk pasar Indonesia–Tiongkok.'
-        : 'Commercial feasibility, regulatory roadmaps, and Indonesia–China market entry structuring.',
-      href: '/services/advisory',
-      anchor: isCn ? '市场准入咨询' : isId ? 'Konsultasi Masuk Pasar' : 'Market Entry Advisory'
-    },
-    {
-      type: isCn ? '相关核心服务' : isId ? 'Layanan Terkait' : 'Core Service Backlink',
-      title: isCn ? '政府关系与利益相关方沟通' : 'Government Relations & Stakeholder Engagement',
-      desc: isCn
-        ? '机构联络、利益相关方图谱梳理及公私部门政策协同。'
-        : isId
-        ? 'Pelibatan kelembagaan, pemetaan pemangku kepentingan, dan penyelarasan kebijakan publik-swasta.'
-        : 'Institutional liaison, stakeholder mapping, and public-private policy alignment.',
-      href: '/services/gov-relations',
-      anchor: isCn ? '机构与监管联络' : isId ? 'Hubungan Kelembagaan & Regulasi' : 'Institutional & Regulatory Liaison'
-    },
-    {
-      type: isCn ? '相关核心服务' : isId ? 'Layanan Terkait' : 'Core Service Backlink',
-      title: isCn ? '商业配对与战略合作伙伴关系' : 'Business Matching & Strategic Partnerships',
-      desc: isCn
-        ? '与分销合作伙伴、工业园区及本土投资者的精准 B2B 商业配对。'
-        : isId
-        ? 'Pencocokan B2B terkurasi dengan mitra distribusi, pemilik kawasan industri, dan investor lokal.'
-        : 'Curated B2B matchmaking with distribution partners, industrial estates, and local investors.',
-      href: '/services/business-matching',
-      anchor: isCn ? 'B2B 合作伙伴配对' : isId ? 'Pencocokan Mitra B2B' : 'B2B Partner Matchmaking'
-    },
-    {
-      type: isCn ? '双边走廊枢纽' : isId ? 'Koridor Bilateral' : 'Corridor Hub Backlink',
-      title: isCn ? '印尼 ⇄ 中国双向拓展门户' : isId ? 'Gerbang Ekspansi Indonesia ⇄ Tiongkok' : 'Indonesia ⇄ China Expansion Gateway',
-      desc: isCn
-        ? '面向进入印尼的中国企业与开拓中国市场的印尼企业的双向战略门户指南。'
-        : isId
-        ? 'Panduan strategis dua arah untuk perusahaan Tiongkok ke Indonesia dan perusahaan Indonesia ke Tiongkok.'
-        : 'Bi-directional strategic gateway for Chinese enterprises entering Indonesia and Indonesian firms exploring China.',
-      href: '/gateway',
-      anchor: isCn ? '印中战略门户' : isId ? 'Gerbang Indonesia–Tiongkok' : 'Indonesia–China Gateway'
-    },
-    {
-      type: isCn ? '重点行业聚焦' : isId ? 'Fokus Sektoral' : 'Industry Sector Backlink',
-      title: isCn ? '5 大优先行业与产业机遇' : isId ? '5 Sektor Prioritas & Peluang Industri' : '5 Priority Sectors & Industry Opportunities',
-      desc: isCn
-        ? '探索基础设施、科技、旅游、创意经济与消费品贸易领域的双边商机。'
-        : isId
-        ? 'Eksplorasi peluang di sektor Infrastruktur, Teknologi, Pariwisata, Ekonomi Kreatif, dan FMCG.'
-        : 'Explore bilateral opportunities across Infrastructure, Technology, Tourism, Creative Economy, and Trade.',
-      href: '/industries',
-      anchor: isCn ? '5 大优先行业生态' : isId ? 'Ekosistem 5 Industri Prioritas' : '5 Priority Industry Ecosystems'
-    },
-    {
-      type: isCn ? '生态系统协作' : isId ? 'Kolaborasi Ekosistem' : 'Partnership Hub Backlink',
-      title: isCn ? '8 Vice 生态系统合作伙伴计划' : isId ? 'Program Kemitraan Ekosistem 8 Vice' : '8 Vice Ecosystem Partnership Program',
-      desc: isCn
-        ? '登记您的企业或行业协会，成为 8 Vice 跨境生态系统中的战略合作伙伴。'
-        : isId
-        ? 'Daftarkan perusahaan atau asosiasi Anda sebagai mitra strategis dalam ekosistem lintas batas 8 Vice.'
-        : 'Register your enterprise or association as a strategic partner within the 8 Vice cross-border ecosystem.',
-      href: '/insights#partnership-register',
-      anchor: isCn ? '申请加入合作伙伴' : isId ? 'Daftar Partnership 8 Vice' : 'Register for Partnership'
-    }
-  ];
-
-  return { gallery, ecosystemBacklinks };
-}
-
-export default function ArticleDetail({ insight, relatedInsights = [], allInsights = [] }) {
+export default function ArticleDetail({ insight, relatedInsights = [] }) {
   if (!insight) return null;
 
   const { lang } = useTranslation();
@@ -190,17 +19,13 @@ export default function ArticleDetail({ insight, relatedInsights = [], allInsigh
   const [tocItems, setTocItems] = useState([]);
   const [activeId, setActiveId] = useState('');
   const [openFaqIndex, setOpenFaqIndex] = useState(0);
-  const [expandAllFaqs, setExpandAllFaqs] = useState(false);
   const [readingProgress, setReadingProgress] = useState(0);
   const [mobileTocOpen, setMobileTocOpen] = useState(false);
-
-  /* In-Page Search State */
-  const [sidebarSearch, setSidebarSearch] = useState('');
 
   /* Lightbox State for Article Images */
   const [lightboxImg, setLightboxImg] = useState(null);
 
-  /* Copy Citation / Backlink Feedback State */
+  /* Copy Link Feedback State */
   const [copiedType, setCopiedType] = useState('');
 
   /* China Research Paper & Scalev Checkout State */
@@ -217,13 +42,28 @@ export default function ArticleDetail({ insight, relatedInsights = [], allInsigh
   const [checkoutSuccess, setCheckoutSuccess] = useState(false);
   const [readerActivePage, setReaderActivePage] = useState(1);
 
-  const redirectUrl = normalizedPaper?.scalevUrl || insight?.research_paper_link || researchPaper?.paymentLink;
+  /* Body scroll lock + Escape close for Lightbox & Checkout modals */
+  useEffect(() => {
+    const isModalOpen = Boolean(lightboxImg || isCheckoutModalOpen);
+    const onKeyDown = (e) => {
+      if (e.key === 'Escape') {
+        if (lightboxImg) setLightboxImg(null);
+        if (isCheckoutModalOpen && !checkoutProcessing) setIsCheckoutModalOpen(false);
+      }
+    };
+    if (isModalOpen) {
+      document.body.style.overflow = 'hidden';
+      window.addEventListener('keydown', onKeyDown);
+    } else {
+      document.body.style.overflow = '';
+    }
+    return () => {
+      document.body.style.overflow = '';
+      window.removeEventListener('keydown', onKeyDown);
+    };
+  }, [lightboxImg, isCheckoutModalOpen, checkoutProcessing]);
 
   const handlePaperRedirectOrCheckout = () => {
-    if (redirectUrl) {
-      window.open(redirectUrl, '_blank', 'noopener,noreferrer');
-      return;
-    }
     setIsCheckoutModalOpen(true);
   };
 
@@ -241,41 +81,13 @@ export default function ArticleDetail({ insight, relatedInsights = [], allInsigh
   const hasFaqs = extras.faqs.length > 0;
   const hasReferences = extras.references.length > 0;
 
-  const { gallery, ecosystemBacklinks } = useMemo(
-    () => getContextualMediaAndBacklinks(insight, isId, isCn),
-    [insight, isId, isCn]
-  );
-
   const coverUrl = insight.cover
     ? insight.cover.startsWith('/') || insight.cover.startsWith('http')
       ? insight.cover
       : `/storage/${insight.cover}`
     : '/images/market_intelligence_hero.webp';
 
-  /* Pool of articles for instant in-page search & cluster backlinks */
-  const searchableArticles = useMemo(() => {
-    const source = Array.isArray(allInsights) && allInsights.length > 0 ? allInsights : relatedInsights;
-    return source.map((a) => ({
-      ...a,
-      displayTitle: getLocalized(a.t || a.title),
-      displayExcerpt: getLocalized(a.excerpt || a.description)
-    }));
-  }, [allInsights, relatedInsights, isId]);
-
-  const searchResults = useMemo(() => {
-    const q = sidebarSearch.trim().toLowerCase();
-    if (!q) return searchableArticles.filter((a) => a.slug !== insight.slug).slice(0, 4);
-    return searchableArticles
-      .filter(
-        (a) =>
-          a.displayTitle.toLowerCase().includes(q) ||
-          a.displayExcerpt.toLowerCase().includes(q) ||
-          (a.cat || '').toLowerCase().includes(q)
-      )
-      .slice(0, 6);
-  }, [searchableArticles, sidebarSearch, insight.slug]);
-
-  /* Build Dynamic Table of Contents (Daftar Isi) from H2/H3 + Gallery + Backlinks + FAQ + References */
+  /* Build Dynamic Table of Contents (Daftar Isi) cleanly from H2/H3 in prose + Research Paper */
   useEffect(() => {
     if (!contentRef.current) return;
 
@@ -307,27 +119,15 @@ export default function ArticleDetail({ insight, relatedInsights = [], allInsigh
     if (normalizedPaper) {
       scanned.push({
         id: 'article-research-paper',
-        text: isCn ? '研究报告与付费解锁权限' : isId ? 'Dokumen Riset & Paywall Akses' : 'Research Paper & Document Access',
+        text: isCn ? '研究报告与付费解锁权限' : isId ? 'Dokumen Riset & Akses Laporan' : 'Research Paper & Document Access',
         level: 'h2'
       });
     }
 
-    scanned.push({
-      id: 'article-gallery',
-      text: isCn ? '行业视觉与现场纪实' : isId ? 'Visualisasi & Dokumentasi Sektor' : 'Sector Visuals & Figures',
-      level: 'h2'
-    });
-
-    scanned.push({
-      id: 'article-backlinks',
-      text: isCn ? '反向链接与知识图谱' : isId ? 'Model Backlink & Peta Rujukan' : 'Backlink Model & Knowledge Graph',
-      level: 'h2'
-    });
-
     if (hasFaqs) {
       scanned.push({
         id: 'article-faq',
-        text: isCn ? '常见问题解答 (FAQ)' : isId ? 'Pertanyaan Umum (FAQ)' : 'Frequently Asked Questions (FAQ)',
+        text: isCn ? '常见问题解答' : isId ? 'Tanya Jawab (FAQ)' : 'Frequently Asked Questions',
         level: 'h2'
       });
     }
@@ -335,7 +135,7 @@ export default function ArticleDetail({ insight, relatedInsights = [], allInsigh
     if (hasReferences) {
       scanned.push({
         id: 'article-references',
-        text: isCn ? '政策法规参考与文献引用' : isId ? 'Rujukan Regulasi & Sitasi' : 'Regulatory References & Citations',
+        text: isCn ? '参考法规与文献' : isId ? 'Rujukan & Referensi' : 'References & Citations',
         level: 'h2'
       });
     }
@@ -344,7 +144,7 @@ export default function ArticleDetail({ insight, relatedInsights = [], allInsigh
     if (scanned.length > 0) {
       setActiveId(scanned[0].id);
     }
-  }, [bodyHtml, lang, hasFaqs, hasReferences, isId, isCn]);
+  }, [bodyHtml, lang, hasFaqs, hasReferences, isId, isCn, normalizedPaper]);
 
   /* Scroll-spy for TOC + Reading Progress Bar */
   useEffect(() => {
@@ -403,9 +203,6 @@ export default function ArticleDetail({ insight, relatedInsights = [], allInsigh
       setTimeout(() => setCopiedType(''), 2400);
     }
   };
-
-  const htmlBacklinkSnippet = `<a href="${canonicalUrl}" target="_blank" rel="noopener">${titleText} — 8 Vice Market Intelligence</a>`;
-  const citationSnippet = `${insight.author_name || '8 Vice Research Desk'} (${insight.date || '2026'}). "${titleText}." 8 Vice Cross-Border Intelligence. Retrieved from ${canonicalUrl}`;
 
   return (
     <MainLayout>
@@ -510,32 +307,11 @@ export default function ArticleDetail({ insight, relatedInsights = [], allInsigh
                   </span>
                 </button>
 
-                <a
-                  href="#article-backlinks"
-                  onClick={(e) => handleTocClick(e, 'article-backlinks')}
-                  className="ad-tool-btn"
-                >
-                  <span>🔗</span>
-                  <span>{isCn ? '引用与链接' : isId ? 'Backlink & Sitasi' : 'Backlinks & Cite'}</span>
-                </a>
-
-                {hasFaqs && (
-                  <a
-                    href="#article-faq"
-                    onClick={(e) => handleTocClick(e, 'article-faq')}
-                    className="ad-tool-btn"
-                  >
-                    <span>❓</span>
-                    <span>FAQ ({extras.faqs.length})</span>
-                  </a>
-                )}
-
                 <button
                   type="button"
                   onClick={() => window.print()}
                   className="ad-tool-btn"
                 >
-                  <span>🖨️</span>
                   <span>{isCn ? '打印 / PDF' : isId ? 'Cetak / PDF' : 'Print Brief'}</span>
                 </button>
               </div>
@@ -891,36 +667,25 @@ export default function ArticleDetail({ insight, relatedInsights = [], allInsigh
                                   {normalizedPaper.subtitle}
                                 </p>
 
-                                {/* Single Clean Scalev Pricing Card synced from Admin */}
+                                {/* Research Paper Deliverable Card (Prices Hidden — Coming Soon) */}
                                 <div className="ad-paywall-tiers-grid" style={{ gridTemplateColumns: '1fr' }}>
                                   <div className="ad-paywall-tier-card is-selected">
-                                    <div className="ad-tier-ribbon">{isCn ? 'SCALEV 官方直连结账' : isId ? 'CHECKOUT LANGSUNG VIA SCALEV' : 'DIRECT SCALEV CHECKOUT'}</div>
+                                    <div className="ad-tier-ribbon">
+                                      {isCn ? '即将上线 · 功能开发中' : isId ? 'SEGERA HADIR · DALAM PENGEMBANGAN' : 'COMING SOON · IN DEVELOPMENT'}
+                                    </div>
                                     <div className="ad-tier-header">
                                       <div className="ad-tier-radio">
                                         <span className="ad-radio-dot is-active" />
                                       </div>
                                       <div>
-                                        <div className="ad-tier-name">{isCn ? '完整研究报告专享授权' : isId ? 'Akses Penuh Research Paper' : 'Full Research Paper Access'}</div>
+                                        <div className="ad-tier-name">
+                                          {isCn ? '完整研究报告与配套数据' : isId ? 'Akses Penuh Research Paper' : 'Full Research Paper Access'}
+                                        </div>
                                         <div className="ad-tier-scope">{normalizedPaper.fileFormat}</div>
                                       </div>
                                     </div>
-                                    <div className="ad-tier-price" style={{ flexWrap: 'wrap', gap: '10px' }}>
-                                      {normalizedPaper.originalPriceIdrFormatted && (
-                                        <span style={{ fontSize: '14px', color: 'rgba(255,255,255,0.42)', textDecoration: 'line-through', width: '100%' }}>
-                                          {normalizedPaper.originalPriceIdrFormatted}
-                                        </span>
-                                      )}
-                                      {normalizedPaper.priceIdrFormatted ? (
-                                        <span className="ad-tier-val">{normalizedPaper.priceIdrFormatted}</span>
-                                      ) : (
-                                        <span className="ad-tier-val">{isId ? 'Lihat Harga di Scalev' : 'View Price on Scalev'}</span>
-                                      )}
-                                      {normalizedPaper.priceUsd && (
-                                        <span className="ad-tier-usd">({normalizedPaper.priceUsd})</span>
-                                      )}
-                                    </div>
                                     {normalizedPaper.includes.length > 0 && (
-                                      <ul className="ad-tier-features">
+                                      <ul className="ad-tier-features" style={{ marginTop: '12px' }}>
                                         {normalizedPaper.includes.map((feat, fIdx) => (
                                           <li key={fIdx}>✓ {feat}</li>
                                         ))}
@@ -929,52 +694,33 @@ export default function ArticleDetail({ insight, relatedInsights = [], allInsigh
                                   </div>
                                 </div>
 
-                                {/* Action Buttons — Direct Link to Scalev */}
+                                {/* Action Buttons — Opens Coming Soon Popup */}
                                 <div className="ad-paywall-actions">
-                                  {redirectUrl ? (
-                                    <a
-                                      href={redirectUrl}
-                                      target="_blank"
-                                      rel="noopener noreferrer"
-                                      className="ad-paywall-btn ad-paywall-btn--primary"
-                                    >
-                                      <span>
-                                        {normalizedPaper.ctaLabel}
-                                        {normalizedPaper.priceIdrFormatted ? ` (${normalizedPaper.priceIdrFormatted})` : ''}
-                                      </span>
-                                      <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5">
-                                        <path d="M7 17L17 7M7 7h10v10" />
-                                      </svg>
-                                    </a>
-                                  ) : (
-                                    <button
-                                      type="button"
-                                      className="ad-paywall-btn ad-paywall-btn--primary"
-                                      onClick={handlePaperRedirectOrCheckout}
-                                    >
-                                      <span>{normalizedPaper.ctaLabel}</span>
-                                      <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5">
-                                        <line x1="5" y1="12" x2="19" y2="12" />
-                                        <polyline points="12 5 19 12 12 19" />
-                                      </svg>
-                                    </button>
-                                  )}
+                                  <button
+                                    type="button"
+                                    className="ad-paywall-btn ad-paywall-btn--primary"
+                                    onClick={handlePaperRedirectOrCheckout}
+                                  >
+                                    <span>{normalizedPaper.ctaLabel}</span>
+                                    <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5">
+                                      <circle cx="12" cy="12" r="10" />
+                                      <polyline points="12 6 12 12 16 14" />
+                                    </svg>
+                                  </button>
 
                                   <Link
-                                    href={`/contact?service=research-paper&paper=${normalizedPaper.slug}&tier=${selectedLicense}`}
+                                    href={`/contact?service=research-paper&paper=${normalizedPaper.slug}`}
                                     className="ad-paywall-btn ad-paywall-btn--secondary"
                                   >
-                                    <span>{isCn ? '通过企业采购订单 (PO) 订购 →' : isId ? 'Pesan via Faktur Perusahaan / PO →' : 'Inquire via Corporate Purchase Order →'}</span>
+                                    <span>{isCn ? '提交企业早期合作意向 →' : isId ? 'Hubungi Tim untuk Informasi Awal →' : 'Request Early Access Info →'}</span>
                                   </Link>
                                 </div>
 
-                                {/* Trust Guarantees */}
+                                {/* Status Footer */}
                                 <div className="ad-paywall-trust">
-                                  <span>🔒 256-Bit SSL Secure Checkout</span>
+                                  <span>🛠️ {isCn ? '系统开发阶段' : isId ? 'Sedang Dalam Pengembangan' : 'Under Active Development'}</span>
                                   <span>·</span>
-                                  <span>⚡ Instant PDF Download Link</span>
-                                  <span>·</span>
-                                  <span>📄 Faktur Pajak Resmi Tersedia</span>
+                                  <span>⏳ {isCn ? '即将推出' : isId ? 'Akan Segera Hadir' : 'Coming Soon'}</span>
                                 </div>
                               </div>
                             </div>
@@ -1077,179 +823,6 @@ export default function ArticleDetail({ insight, relatedInsights = [], allInsigh
                 )}
 
                 {/* ==========================================================
-                    VISUAL FIGURES & FIELD GALLERY (#article-gallery)
-                    ========================================================== */}
-                <section id="article-gallery" className="ad-block-section">
-                  <div className="ad-block-head">
-                    <div className="ad-kicker">
-                      {isCn ? '行业视觉与现场纪实' : isId ? 'DOKUMENTASI & VISUALISASI SEKTOR' : 'SECTOR VISUALS & FIELD DOCUMENTATION'}
-                    </div>
-                    <h2 className="ad-block-title">
-                      {isCn
-                        ? '视觉图集与走廊生态背景'
-                        : isId
-                        ? 'Ilustrasi Visual & Konteks Ekosistem'
-                        : 'Visual Context & Corridor Gallery'}
-                    </h2>
-                  </div>
-
-                  <div className="ad-gallery-grid">
-                    {gallery.map((img, idx) => (
-                      <figure
-                        key={idx}
-                        className="ad-gallery-card"
-                        onClick={() => setLightboxImg(img)}
-                      >
-                        <div className="ad-gallery-card__img-wrap">
-                          <img src={img.src} alt={img.tag} loading="lazy" decoding="async" />
-                          <span className="ad-gallery-card__badge">{img.tag}</span>
-                          <span className="ad-gallery-card__zoom-ico">⤢</span>
-                        </div>
-                        <figcaption className="ad-gallery-card__caption">
-                          {img.caption}
-                        </figcaption>
-                      </figure>
-                    ))}
-                  </div>
-                </section>
-
-                {/* ==========================================================
-                    BACKLINK MODEL & KNOWLEDGE GRAPH (#article-backlinks)
-                    ========================================================== */}
-                <section id="article-backlinks" className="ad-block-section ad-backlink-section">
-                  <div className="ad-block-head">
-                    <div className="ad-kicker">
-                      {isCn
-                        ? '反向链接模型与互联知识图谱'
-                        : isId
-                        ? 'MODEL BACKLINK & EKOSISTEM PENGETAHUAN'
-                        : 'BACKLINK MODEL & CONNECTED KNOWLEDGE GRAPH'}
-                    </div>
-                    <h2 className="ad-block-title">
-                      {isCn
-                        ? '跨走廊交叉引用、核心服务与文章引用模型'
-                        : isId
-                        ? 'Jaringan Rujukan Silang, Layanan & Sitasi Artikel'
-                        : 'Cross-Corridor Backlinks, Services & Citation Model'}
-                    </h2>
-                    <p className="ad-block-desc">
-                      {isCn
-                        ? '探索将本篇简报与 8 Vice 咨询服务能力、优先重点行业相连接的结构化内部链接，以及供媒体与研究伙伴使用的一键引用工具。'
-                        : isId
-                        ? 'Eksplorasi tautan rujukan strategis yang menghubungkan kajian ini dengan kapabilitas layanan 8 Vice, fokus industri, serta perangkat kutipan backlink untuk media dan institusi riset.'
-                        : 'Explore structured internal backlinks connecting this briefing with 8 Vice advisory capabilities, priority sectors, and one-click backlink citation tools for media and research partners.'}
-                    </p>
-                  </div>
-
-                  {/* Part A: 6 Connected Ecosystem & Service Backlink Nodes */}
-                  <div className="ad-backlink-grid">
-                    {ecosystemBacklinks.map((bl, idx) => (
-                      <Link key={idx} href={bl.href} className="ad-backlink-card">
-                        <div className="ad-backlink-card__top">
-                          <span className="ad-backlink-card__type">{bl.type}</span>
-                          <span className="ad-backlink-card__arrow">↗</span>
-                        </div>
-                        <h3 className="ad-backlink-card__title">{bl.title}</h3>
-                        <p className="ad-backlink-card__desc">{bl.desc}</p>
-                        <div className="ad-backlink-card__anchor">
-                          <span>🔗 Anchor:</span>
-                          <code>{bl.anchor}</code>
-                        </div>
-                      </Link>
-                    ))}
-                  </div>
-
-                  {/* Part B: Cluster Article Backlinks (Related Intelligence Nodes) */}
-                  {relatedInsights && relatedInsights.length > 0 && (
-                    <div className="ad-cluster-box">
-                      <div className="ad-cluster-box__label">
-                        {isCn
-                          ? '同一主题集群中的关联简报 (TOPIC CLUSTER BACKLINKS)'
-                          : isId
-                          ? 'TAUTAN ARTIKEL DALAM KLASTER TOPIK YANG SAMA (TOPIC CLUSTER BACKLINKS)'
-                          : 'CONNECTED BRIEFINGS IN THIS TOPIC CLUSTER'}
-                      </div>
-                      <div className="ad-cluster-links">
-                        {relatedInsights.map((rel, rIdx) => (
-                          <Link
-                            key={rel.slug || rIdx}
-                            href={`/insights/${rel.slug}`}
-                            className="ad-cluster-item"
-                          >
-                            <span className="ad-cluster-item__num">0{rIdx + 1}</span>
-                            <div className="ad-cluster-item__body">
-                              <span className="ad-cluster-item__cat">{rel.cat}</span>
-                              <strong>{getLocalized(rel.t || rel.title)}</strong>
-                            </div>
-                            <span className="ad-cluster-item__go">→</span>
-                          </Link>
-                        ))}
-                      </div>
-                    </div>
-                  )}
-
-                  {/* Part C: One-Click External Backlink & Citation Generator */}
-                  <div className="ad-cite-box">
-                    <div className="ad-cite-box__head">
-                      <div>
-                        <h4>
-                          {isCn
-                            ? '官方反向链接与引用生成器（供媒体、合作伙伴与研究机构使用）'
-                            : isId
-                            ? 'Generator Backlink & Kutipan Resmi (Untuk Media / Mitra / Riset)'
-                            : 'Official Backlink & Citation Generator (For Media, Partners & Research)'}
-                        </h4>
-                        <p>
-                          {isCn
-                            ? '在外部出版物或合作伙伴网站上引用本篇 8 Vice 简报时，请使用下方的永久链接或 HTML 锚文本代码。'
-                            : isId
-                            ? 'Gunakan tautan permanen atau kode HTML backlink di bawah ini saat merujuk kajian 8 Vice pada publikasi atau situs web Anda.'
-                            : 'Use the permalink or HTML anchor snippet below when referencing this 8 Vice briefing on external publications or partner websites.'}
-                        </p>
-                      </div>
-                    </div>
-
-                    <div className="ad-cite-rows">
-                      <div className="ad-cite-row">
-                        <span className="ad-cite-row__lbl">Permalink URL</span>
-                        <code className="ad-cite-row__code">{canonicalUrl}</code>
-                        <button
-                          type="button"
-                          onClick={() => handleCopy('permalink', canonicalUrl)}
-                          className="ad-cite-row__btn"
-                        >
-                          {copiedType === 'permalink' ? (isCn ? '已复制！' : isId ? 'Tersalin!' : 'Copied!') : isCn ? '复制链接' : isId ? 'Salin URL' : 'Copy URL'}
-                        </button>
-                      </div>
-
-                      <div className="ad-cite-row">
-                        <span className="ad-cite-row__lbl">HTML Backlink</span>
-                        <code className="ad-cite-row__code">{htmlBacklinkSnippet}</code>
-                        <button
-                          type="button"
-                          onClick={() => handleCopy('html', htmlBacklinkSnippet)}
-                          className="ad-cite-row__btn"
-                        >
-                          {copiedType === 'html' ? (isCn ? '已复制！' : isId ? 'Tersalin!' : 'Copied!') : isCn ? '复制 HTML' : isId ? 'Salin HTML' : 'Copy HTML'}
-                        </button>
-                      </div>
-
-                      <div className="ad-cite-row">
-                        <span className="ad-cite-row__lbl">{isCn ? '学术/商业引用' : isId ? 'Format Sitasi' : 'Executive Citation'}</span>
-                        <code className="ad-cite-row__code">{citationSnippet}</code>
-                        <button
-                          type="button"
-                          onClick={() => handleCopy('cite', citationSnippet)}
-                          className="ad-cite-row__btn"
-                        >
-                          {copiedType === 'cite' ? (isCn ? '已复制！' : isId ? 'Tersalin!' : 'Copied!') : isCn ? '复制引用' : isId ? 'Salin Sitasi' : 'Copy Citation'}
-                        </button>
-                      </div>
-                    </div>
-                  </div>
-                </section>
-
-                {/* ==========================================================
                     TAXONOMY & TOPIC TAGS
                     ========================================================== */}
                 <div className="ad-tags-bar">
@@ -1272,66 +845,36 @@ export default function ArticleDetail({ insight, relatedInsights = [], allInsigh
                 </div>
 
                 {/* ==========================================================
-                    EXECUTIVE FAQ ACCORDION (#article-faq)
+                    MINIMAL EDITORIAL FAQ (#article-faq)
                     ========================================================== */}
                 {hasFaqs && (
-                  <section id="article-faq" className="ad-block-section">
-                    <div className="ad-faq-header">
-                      <div>
-                        <div className="ad-kicker">
-                          {isCn ? '高管常见问题解答 (FAQ)' : isId ? 'TANYA JAWAB EKSEKUTIF (FAQ)' : 'EXECUTIVE CLARIFICATIONS (FAQ)'}
-                        </div>
-                        <h2 className="ad-block-title" style={{ margin: 0 }}>
-                          {isCn
-                            ? '常见问题与政策释疑'
-                            : isId
-                            ? 'Pertanyaan yang Sering Diajukan'
-                            : 'Frequently Asked Questions'}
-                        </h2>
-                      </div>
-
-                      <button
-                        type="button"
-                        onClick={() => setExpandAllFaqs(!expandAllFaqs)}
-                        className="ad-faq-expand-btn"
-                      >
-                        {expandAllFaqs
-                          ? isCn
-                            ? '收起全部'
-                            : isId
-                            ? 'Tutup Semua'
-                            : 'Collapse All'
-                          : isCn
-                            ? '展开全部回答'
-                            : isId
-                            ? 'Buka Semua Jawaban'
-                            : 'Expand All Answers'}
-                      </button>
+                  <section id="article-faq" className="ad-plain-section">
+                    <div className="ad-plain-head">
+                      <h2 className="ad-plain-title">
+                        {isCn
+                          ? '常见问题解答'
+                          : isId
+                          ? 'Pertanyaan yang Sering Diajukan'
+                          : 'Frequently Asked Questions'}
+                      </h2>
                     </div>
 
-                    <div className="ad-faq-list">
+                    <div className="ad-faq-plain-list">
                       {extras.faqs.map((faq, idx) => {
-                        const isOpen = expandAllFaqs || openFaqIndex === idx;
+                        const isOpen = openFaqIndex === idx;
                         return (
-                          <div
-                            key={idx}
-                            className={`ad-faq-item ${isOpen ? 'is-open' : ''}`}
-                          >
+                          <div key={idx} className={`ad-faq-plain-item ${isOpen ? 'is-open' : ''}`}>
                             <button
                               type="button"
-                              onClick={() => {
-                                if (expandAllFaqs) setExpandAllFaqs(false);
-                                setOpenFaqIndex(openFaqIndex === idx ? -1 : idx);
-                              }}
-                              className="ad-faq-item__q"
+                              onClick={() => setOpenFaqIndex(isOpen ? -1 : idx)}
+                              className="ad-faq-plain-q"
                             >
-                              <span className="ad-faq-item__num">Q{idx + 1}</span>
-                              <span className="ad-faq-item__text">{faq.q}</span>
-                              <span className="ad-faq-item__chevron">{isOpen ? '−' : '+'}</span>
+                              <span>{faq.q}</span>
+                              <span className="ad-faq-plain-chevron">{isOpen ? '−' : '+'}</span>
                             </button>
 
                             {isOpen && (
-                              <div className="ad-faq-item__a">
+                              <div className="ad-faq-plain-a">
                                 <p>{faq.a}</p>
                               </div>
                             )}
@@ -1343,121 +886,45 @@ export default function ArticleDetail({ insight, relatedInsights = [], allInsigh
                 )}
 
                 {/* ==========================================================
-                    REGULATORY REFERENCES & CITATIONS (#article-references)
+                    MINIMAL REFERENCES & CITATIONS (#article-references)
                     ========================================================== */}
                 {hasReferences && (
-                  <section id="article-references" className="ad-block-section">
-                    <div className="ad-block-head">
-                      <div className="ad-kicker">
-                        {isCn ? '权威法律与政策文献来源' : isId ? 'SUMBER HUKUM & RUJUKAN PASAR' : 'AUTHORITATIVE SOURCES & POLICY CITATIONS'}
-                      </div>
-                      <h2 className="ad-block-title">
+                  <section id="article-references" className="ad-plain-section">
+                    <div className="ad-plain-head">
+                      <h2 className="ad-plain-title">
                         {isCn
-                          ? '监管法规参考与官方文献引用'
+                          ? '监管法规参考与文献来源'
                           : isId
-                          ? 'Rujukan Regulasi & Dokumen Kebijakan'
-                          : 'Regulatory References & Official Citations'}
+                          ? 'Rujukan Regulasi & Referensi'
+                          : 'Regulatory References & Sources'}
                       </h2>
                     </div>
 
-                    <div className="ad-ref-list">
+                    <ol className="ad-ref-plain-list">
                       {extras.references.map((ref, idx) => (
-                        <div key={idx} className="ad-ref-card">
-                          <div className="ad-ref-card__num">
-                            [{String(idx + 1).padStart(2, '0')}]
+                        <li key={idx} className="ad-ref-plain-item">
+                          <div className="ad-ref-plain-title">{ref.title}</div>
+                          <div className="ad-ref-plain-meta">
+                            <span>{ref.source}</span>
+                            {ref.year && <span>· {ref.year}</span>}
+                            {ref.type && <span>· {ref.type}</span>}
                           </div>
-                          <div className="ad-ref-card__body">
-                            <div className="ad-ref-card__title">{ref.title}</div>
-                            <div className="ad-ref-card__meta">
-                              <span>{ref.source}</span>
-                              {ref.year && <span>· {ref.year}</span>}
-                              {ref.type && <span className="ad-ref-card__badge">{ref.type}</span>}
-                            </div>
-                          </div>
-                        </div>
+                        </li>
                       ))}
-                    </div>
+                    </ol>
                   </section>
                 )}
               </div>
 
               {/* ============================================================
-                  RIGHT / STICKY SIDEBAR: In-Page Search + Daftar Isi (TOC) + Partnership & Advisory CTA
+                  RIGHT / MINIMAL STICKY SIDEBAR: Table of Contents + Direct Advisory Link
                   ============================================================ */}
               <aside className="ad-sidebar">
-                {/* 1. Live In-Page Insights Search & Explorer */}
-                <div className="ad-side-card">
-                  <div className="ad-side-card__kicker">
-                    <span>🔍</span>
-                    <span>{isCn ? '搜索市场洞察中心' : isId ? 'CARI WAWASAN & KAJIAN' : 'SEARCH INSIGHTS HUB'}</span>
-                  </div>
-
-                  <div className="ad-side-search">
-                    <input
-                      type="search"
-                      placeholder={
-                        isCn
-                          ? '搜索主题、TKDN、UU PDP、QRIS...'
-                          : isId
-                          ? 'Cari topik, TKDN, UU PDP, QRIS...'
-                          : 'Search TKDN, UU PDP, QRIS, Java...'
-                      }
-                      value={sidebarSearch}
-                      onChange={(e) => setSidebarSearch(e.target.value)}
-                    />
-                    {sidebarSearch && (
-                      <button
-                        type="button"
-                        onClick={() => setSidebarSearch('')}
-                        className="ad-side-search__clear"
-                      >
-                        ×
-                      </button>
-                    )}
-                  </div>
-
-                  <div className="ad-side-search__results">
-                    <div className="ad-side-search__sub">
-                      {sidebarSearch
-                        ? isCn
-                          ? `搜索结果 (${searchResults.length})`
-                          : isId
-                          ? `Hasil Pencarian (${searchResults.length})`
-                          : `Matching Briefings (${searchResults.length})`
-                        : isCn
-                          ? '其他热门简报'
-                          : isId
-                          ? 'Kajian Populer Lainnya'
-                          : 'Quick Briefing Switcher'}
-                    </div>
-
-                    {searchResults.length > 0 ? (
-                      <ul className="ad-side-search__list">
-                        {searchResults.map((item, idx) => (
-                          <li key={item.slug || idx}>
-                            <Link href={`/insights/${item.slug}`} className="ad-side-search__item">
-                              <span className="ad-side-search__cat">{item.cat}</span>
-                              <span className="ad-side-search__title">{item.displayTitle}</span>
-                            </Link>
-                          </li>
-                        ))}
-                      </ul>
-                    ) : (
-                      <div className="ad-side-search__empty">
-                        {isCn ? '未找到匹配的研究简报。' : isId ? 'Tidak ditemukan artikel yang cocok.' : 'No matching briefings found.'}
-                      </div>
-                    )}
-                  </div>
-                </div>
-
-                {/* 2. Sticky Table of Contents (Daftar Isi) */}
                 {tocItems.length > 0 && (
-                  <div className="ad-side-card ad-side-card--toc">
-                    <div className="ad-side-card__toc-head">
-                      <span className="ad-side-card__kicker" style={{ margin: 0 }}>
-                        {isCn ? '文章目录' : isId ? 'DAFTAR ISI ARTIKEL' : 'TABLE OF CONTENTS'}
-                      </span>
-                      <span className="ad-side-card__pct">{Math.round(readingProgress)}%</span>
+                  <div className="ad-side-toc">
+                    <div className="ad-side-toc__head">
+                      <span>{isCn ? '文章目录' : isId ? 'DAFTAR ISI' : 'CONTENTS'}</span>
+                      <span className="ad-side-toc__pct">{Math.round(readingProgress)}%</span>
                     </div>
 
                     <ul className="ad-toc-list">
@@ -1483,33 +950,20 @@ export default function ArticleDetail({ insight, relatedInsights = [], allInsigh
                   </div>
                 )}
 
-                {/* 3. Partnership & Strategic Advisory CTA Card */}
-                <div className="ad-side-card ad-side-card--cta">
-                  <div className="ad-side-card__kicker" style={{ color: '#ff8a93' }}>
-                    {isCn ? '战略咨询与合作' : isId ? 'DISKUSI & KEMITRAAN' : 'ADVISORY & PARTNERSHIP'}
+                <div className="ad-side-note">
+                  <div className="ad-side-note__kicker">
+                    {isCn ? '战略咨询' : isId ? 'KONSULTASI STRATEGIS' : 'ADVISORY DESK'}
                   </div>
-                  <h4>
+                  <p className="ad-side-note__desc">
                     {isCn
-                      ? '将此项市场情报应用于您的业务'
+                      ? '就市场准入、合规架构或跨境伙伴合作与 8 Vice 团队探讨。'
                       : isId
-                      ? 'Terapkan Strategi Ini pada Bisnis Anda'
-                      : 'Apply This Intelligence to Your Business'}
-                  </h4>
-                  <p>
-                    {isCn
-                      ? '与我们的印中战略顾问团队沟通，规划您的市场准入、监管合规或生态系统合作机会。'
-                      : isId
-                      ? 'Diskusikan rencana masuk pasar, kepatuhan regulasi, atau kemitraan ekosistem Anda bersama penasihat lintas batas 8 Vice.'
-                      : 'Speak with our Indonesia–China advisory team to map out your market entry, regulatory compliance, or partnership opportunity.'}
+                      ? 'Diskusikan implementasi strategi atau kepatuhan bisnis Anda bersama tim 8 Vice.'
+                      : 'Discuss market entry structuring, compliance, or bilateral partnerships with our team.'}
                   </p>
-                  <div className="ad-side-card__cta-btns">
-                    <Link href="/contact" className="ad-btn ad-btn--primary">
-                      {isCn ? '预约战略咨询' : isId ? 'Jadwalkan Konsultasi' : 'Book a Consultation'}
-                    </Link>
-                    <Link href="/insights#partnership-register" className="ad-btn ad-btn--secondary">
-                      {isCn ? '申请加入合作伙伴' : isId ? 'Daftar Partnership' : 'Register as a Partner'}
-                    </Link>
-                  </div>
+                  <Link href="/contact" className="ad-side-note__link">
+                    {isCn ? '预约咨询 →' : isId ? 'Jadwalkan Diskusi →' : 'Book Consultation →'}
+                  </Link>
                 </div>
               </aside>
             </div>
@@ -1517,60 +971,42 @@ export default function ArticleDetail({ insight, relatedInsights = [], allInsigh
         </section>
 
         {/* ================================================================
-            02 · RELATED INSIGHTS & PERSPECTIVES
+            02 · CONTINUE READING (Clean Editorial List — No Heavy Card Grid)
             ================================================================ */}
         {relatedInsights && relatedInsights.length > 0 && (
           <section className="ad-related-section">
-            <div className="container" style={{ maxWidth: '1240px' }}>
+            <div className="container ad-main-container">
               <div className="ad-related-head">
-                <div>
-                  <div className="ad-kicker">
-                    {isCn ? '继续阅读' : isId ? 'WAWASAN TERKAIT' : 'CONTINUE EXPLORING'}
-                  </div>
-                  <h2 className="ad-block-title" style={{ margin: 0 }}>
-                    {isCn
-                      ? '相关洞察与走廊观点'
-                      : isId
-                      ? 'Wawasan & Perspektif Koridor Lainnya'
-                      : 'Related Insights & Perspectives'}
-                  </h2>
-                </div>
-                <Link href="/insights" className="ad-btn ad-btn--secondary">
-                  {isCn ? '查看全部洞察 →' : isId ? 'Lihat Semua Wawasan →' : 'View All Insights →'}
+                <h2 className="ad-plain-title" style={{ margin: 0 }}>
+                  {isCn
+                    ? '继续阅读其他洞察'
+                    : isId
+                    ? 'Bacaan Terkait Lainnya'
+                    : 'Continue Reading'}
+                </h2>
+                <Link href="/insights" className="ad-related-all-link">
+                  {isCn ? '全部洞察文章 →' : isId ? 'Lihat Semua Wawasan →' : 'All Insights →'}
                 </Link>
               </div>
 
-              <div className="ad-related-grid">
+              <div className="ad-related-editorial-list">
                 {relatedInsights.slice(0, 3).map((rel, i) => {
                   const relTitle = getLocalized(rel.t || rel.title);
                   const relExcerpt = getLocalized(rel.excerpt || rel.description);
-                  const relCover = rel.cover
-                    ? rel.cover.startsWith('/') || rel.cover.startsWith('http')
-                      ? rel.cover
-                      : `/storage/${rel.cover}`
-                    : '/images/market_intelligence_hero.webp';
 
                   return (
-                    <article key={rel.slug || i} className="ad-rel-card">
-                      <Link href={`/insights/${rel.slug}`} className="ad-rel-card__media">
-                        <img src={relCover} alt={relTitle} loading="lazy" decoding="async" />
-                        <span className="ad-rel-card__cat">{rel.cat}</span>
-                      </Link>
-                      <div className="ad-rel-card__body">
-                        <div className="ad-rel-card__meta">
-                          <span>{rel.date || '2026'}</span>
-                          <span>·</span>
-                          <span>{rel.rt || '7 min read'}</span>
-                        </div>
-                        <h3>
-                          <Link href={`/insights/${rel.slug}`}>{relTitle}</Link>
-                        </h3>
-                        <p>{relExcerpt}</p>
-                        <Link href={`/insights/${rel.slug}`} className="ad-rel-card__more">
-                          <span>{isCn ? '阅读全文' : isId ? 'Baca Selengkapnya' : 'Read Perspective'}</span>
-                          <span>→</span>
-                        </Link>
+                    <article key={rel.slug || i} className="ad-rel-row">
+                      <div className="ad-rel-row__meta">
+                        <span className="ad-rel-row__cat">{rel.cat}</span>
+                        <span>·</span>
+                        <span>{rel.date || '2026'}</span>
+                        <span>·</span>
+                        <span>{rel.rt || '7 min read'}</span>
                       </div>
+                      <h3 className="ad-rel-row__title">
+                        <Link href={`/insights/${rel.slug}`}>{relTitle}</Link>
+                      </h3>
+                      <p className="ad-rel-row__excerpt">{relExcerpt}</p>
                     </article>
                   );
                 })}
@@ -1580,291 +1016,118 @@ export default function ArticleDetail({ insight, relatedInsights = [], allInsigh
         )}
 
         {/* ================================================================
-            IMAGE LIGHTBOX MODAL
+            IMAGE LIGHTBOX MODAL (Rendered via Portal to document.body)
             ================================================================ */}
-        {lightboxImg && (
-          <div className="ad-lightbox" onClick={() => setLightboxImg(null)}>
+        {lightboxImg && typeof document !== 'undefined' && createPortal(
+          <div className="ad-lightbox" role="dialog" aria-modal="true" onClick={() => setLightboxImg(null)}>
             <div className="ad-lightbox__inner" onClick={(e) => e.stopPropagation()}>
               <button
                 type="button"
                 onClick={() => setLightboxImg(null)}
                 className="ad-lightbox__close"
+                aria-label="Close image preview"
               >
                 ×
               </button>
-              <img src={lightboxImg.src} alt={lightboxImg.tag} className="ad-lightbox__img" loading="lazy" decoding="async" />
+              <img
+                src={lightboxImg.src}
+                alt={lightboxImg.tag || 'Preview'}
+                className="ad-lightbox__img is-loaded"
+                loading="eager"
+                decoding="async"
+                style={{ opacity: 1, filter: 'none', transform: 'none' }}
+              />
+              {(lightboxImg.tag || lightboxImg.caption) && (
               <div className="ad-lightbox__caption">
-                <span className="ad-lightbox__tag">{lightboxImg.tag}</span>
-                <p>{lightboxImg.caption}</p>
+                {lightboxImg.tag && <span className="ad-lightbox__tag">{lightboxImg.tag}</span>}
+                {lightboxImg.caption && <p>{lightboxImg.caption}</p>}
               </div>
+              )}
             </div>
-          </div>
+          </div>,
+          document.body
         )}
 
         {/* ================================================================
-            EXECUTIVE CHECKOUT & PAYMENT MODAL (#ad-checkout-modal)
+            COMING SOON MODAL FOR PAID RESEARCH PAPERS (#ad-coming-soon-modal)
             ================================================================ */}
-        {isCheckoutModalOpen && normalizedPaper && (
-          <div className="ad-checkout-overlay" onClick={() => !checkoutProcessing && setIsCheckoutModalOpen(false)}>
-            <div className="ad-checkout-modal" onClick={(e) => e.stopPropagation()}>
+        {isCheckoutModalOpen && normalizedPaper && typeof document !== 'undefined' && createPortal(
+          <div className="ad-checkout-overlay" role="dialog" aria-modal="true" onClick={() => setIsCheckoutModalOpen(false)}>
+            <div className="ad-checkout-modal" style={{ maxWidth: '500px' }} onClick={(e) => e.stopPropagation()}>
               <div className="ad-checkout-modal__header">
                 <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-                  <span className="ad-checkout-badge">8 VICE SECURE CHECKOUT</span>
-                  <span style={{ fontSize: '12px', color: 'rgba(255,255,255,0.5)' }}>· 256-Bit SSL</span>
+                  <span className="ad-checkout-badge">
+                    {isCn ? '即将上线 · 功能开发中' : isId ? 'SEGERA HADIR · DALAM PENGEMBANGAN' : 'COMING SOON · UNDER DEVELOPMENT'}
+                  </span>
                 </div>
                 <button
                   type="button"
                   className="ad-checkout-modal__close"
-                  onClick={() => !checkoutProcessing && setIsCheckoutModalOpen(false)}
-                  disabled={checkoutProcessing}
+                  onClick={() => setIsCheckoutModalOpen(false)}
+                  aria-label="Close"
                 >
                   ×
                 </button>
               </div>
 
-              {!checkoutSuccess ? (
-                <div className="ad-checkout-modal__body">
-                  <div className="ad-checkout-product-summary">
-                    <div className="ad-checkout-product-title">
-                      {normalizedPaper.title}
-                    </div>
-                    <div className="ad-checkout-product-meta">
-                      <span>📄 {normalizedPaper.pagesCount} Pages ({normalizedPaper.fileFormat})</span>
-                      <span>·</span>
-                      <span>Instant Delivery</span>
-                    </div>
-                  </div>
-
-                  {/* Step 1: Select License Tier */}
-                  <div className="ad-checkout-step">
-                    <label className="ad-checkout-label">{isId ? '1. Pilih Tipe Lisensi Dokumen:' : '1. Select License Package:'}</label>
-                    <div className="ad-checkout-tier-options">
-                      <div
-                        className={`ad-checkout-tier-pill ${selectedLicense === 'individual' ? 'is-selected' : ''}`}
-                        onClick={() => setSelectedLicense('individual')}
-                      >
-                        <div className="ad-checkout-tier-pill-left">
-                          <strong>{isId ? 'Lisensi Eksekutif' : 'Executive License'}</strong>
-                          <span>{isId ? 'Pengguna Tunggal' : 'Single User'}</span>
-                        </div>
-                        <div className="ad-checkout-tier-pill-right">
-                          <span className="ad-checkout-price-val">Rp 1.490.000</span>
-                          <span className="ad-checkout-price-usd">($99)</span>
-                        </div>
-                      </div>
-
-                      <div
-                        className={`ad-checkout-tier-pill ${selectedLicense === 'corporate' ? 'is-selected' : ''}`}
-                        onClick={() => setSelectedLicense('corporate')}
-                      >
-                        <div className="ad-checkout-tier-pill-left">
-                          <strong>{isId ? 'Lisensi Korporat & Konsultasi' : 'Corporate License'}</strong>
-                          <span>{isId ? 'Hingga 25 Anggota + Sesi Call' : 'Up to 25 Seats + Call'}</span>
-                        </div>
-                        <div className="ad-checkout-tier-pill-right">
-                          <span className="ad-checkout-price-val">Rp 7.490.000</span>
-                          <span className="ad-checkout-price-usd">($499)</span>
-                        </div>
-                      </div>
-                    </div>
-                  </div>
-
-                  {/* Step 2: Select Payment Method */}
-                  <div className="ad-checkout-step">
-                    <label className="ad-checkout-label">{isId ? '2. Pilih Metode Pembayaran:' : '2. Select Payment Method:'}</label>
-                    <div className="ad-checkout-methods-grid">
-                      <button
-                        type="button"
-                        className={`ad-checkout-method-btn ${selectedPaymentMethod === 'qris' ? 'is-active' : ''}`}
-                        onClick={() => setSelectedPaymentMethod('qris')}
-                      >
-                        <span className="method-icon">📱</span>
-                        <span>QRIS Instan</span>
-                      </button>
-                      <button
-                        type="button"
-                        className={`ad-checkout-method-btn ${selectedPaymentMethod === 'va' ? 'is-active' : ''}`}
-                        onClick={() => setSelectedPaymentMethod('va')}
-                      >
-                        <span className="method-icon">🏦</span>
-                        <span>Virtual Account</span>
-                      </button>
-                      <button
-                        type="button"
-                        className={`ad-checkout-method-btn ${selectedPaymentMethod === 'card' ? 'is-active' : ''}`}
-                        onClick={() => setSelectedPaymentMethod('card')}
-                      >
-                        <span className="method-icon">💳</span>
-                        <span>Kartu Kredit</span>
-                      </button>
-                      <button
-                        type="button"
-                        className={`ad-checkout-method-btn ${selectedPaymentMethod === 'wechat' ? 'is-active' : ''}`}
-                        onClick={() => setSelectedPaymentMethod('wechat')}
-                      >
-                        <span className="method-icon">🌏</span>
-                        <span>Alipay / WeChat</span>
-                      </button>
-                    </div>
-
-                    {/* Dynamic Method Preview Box */}
-                    <div className="ad-checkout-method-preview">
-                      {selectedPaymentMethod === 'qris' && (
-                        <div className="ad-method-qris-box">
-                          <div className="ad-qris-qr-code">
-                            <div className="ad-qris-qr-inner">
-                              {/* Vector QR Code SVG */}
-                              <svg width="110" height="110" viewBox="0 0 100 100" fill="none">
-                                <rect width="100" height="100" fill="#ffffff" rx="8" />
-                                <rect x="10" y="10" width="28" height="28" fill="#08090C" />
-                                <rect x="14" y="14" width="20" height="20" fill="#ffffff" />
-                                <rect x="18" y="18" width="12" height="12" fill="#E63946" />
-                                <rect x="62" y="10" width="28" height="28" fill="#08090C" />
-                                <rect x="66" y="14" width="20" height="20" fill="#ffffff" />
-                                <rect x="70" y="18" width="12" height="12" fill="#E63946" />
-                                <rect x="10" y="62" width="28" height="28" fill="#08090C" />
-                                <rect x="14" y="66" width="20" height="20" fill="#ffffff" />
-                                <rect x="18" y="70" width="12" height="12" fill="#E63946" />
-                                <rect x="44" y="12" width="8" height="8" fill="#08090C" />
-                                <rect x="44" y="28" width="8" height="8" fill="#08090C" />
-                                <rect x="12" y="44" width="8" height="8" fill="#08090C" />
-                                <rect x="28" y="44" width="8" height="8" fill="#08090C" />
-                                <rect x="44" y="44" width="12" height="12" fill="#E63946" />
-                                <rect x="60" y="44" width="16" height="8" fill="#08090C" />
-                                <rect x="80" y="44" width="8" height="8" fill="#08090C" />
-                                <rect x="44" y="64" width="8" height="16" fill="#08090C" />
-                                <rect x="60" y="64" width="16" height="8" fill="#08090C" />
-                                <rect x="64" y="76" width="12" height="12" fill="#08090C" />
-                                <rect x="80" y="64" width="8" height="24" fill="#E63946" />
-                              </svg>
-                            </div>
-                            <span className="ad-qris-timer">⏱ {isId ? 'Berlaku 15 menit' : 'Valid 15 mins'}</span>
-                          </div>
-                          <div className="ad-qris-instructions">
-                            <strong>{isId ? 'Pindai QRIS Standar Nasional' : 'Scan via Any Banking / E-Wallet App'}</strong>
-                            <p>{isId ? 'Buka BCA Mobile, GoPay, OVO, ShopeePay, atau Livin Mandiri untuk memindai kode QR.' : 'Open your banking app or digital wallet to scan and complete payment instantly.'}</p>
-                            <span className="ad-qris-merchant">Merchant: PT 8 VICE STRATEGIC CONSULTING</span>
-                          </div>
-                        </div>
-                      )}
-
-                      {selectedPaymentMethod === 'va' && (
-                        <div className="ad-method-va-box">
-                          <div className="ad-va-row">
-                            <span className="ad-va-label">BCA / Mandiri Virtual Account:</span>
-                            <span className="ad-va-num">8808 2610 3982 104</span>
-                          </div>
-                          <p style={{ margin: '6px 0 0', fontSize: '12px', color: 'rgba(255,255,255,0.6)' }}>
-                            {isId ? 'Nomor virtual account aktif secara otomatis dan diverifikasi 24/7.' : 'Virtual account is generated automatically and verified 24/7.'}
-                          </p>
-                        </div>
-                      )}
-
-                      {selectedPaymentMethod === 'card' && (
-                        <div className="ad-method-card-box">
-                          <input type="text" placeholder="1234  5678  9012  3456" className="ad-card-input" readOnly value="•••• •••• •••• 4242" />
-                          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '8px', marginTop: '8px' }}>
-                            <input type="text" placeholder="MM/YY" className="ad-card-input" readOnly value="12/28" />
-                            <input type="text" placeholder="CVC" className="ad-card-input" readOnly value="•••" />
-                          </div>
-                        </div>
-                      )}
-
-                      {selectedPaymentMethod === 'wechat' && (
-                        <div className="ad-method-wechat-box">
-                          <p style={{ margin: 0, fontSize: '13px', color: '#FFFFFF' }}>
-                            🇨🇳 <strong>WeChat Pay & Alipay Bilateral Cross-Border Settlement:</strong>
-                          </p>
-                          <p style={{ margin: '4px 0 0', fontSize: '12px', color: 'rgba(255,255,255,0.7)' }}>
-                            {selectedLicense === 'individual' ? 'Equivalent: ¥720 CNY / $99 USD' : 'Equivalent: ¥3,600 CNY / $499 USD'} · Direct clearing supported under PBOC & Bank Indonesia local currency settlement framework.
-                          </p>
-                        </div>
-                      )}
-                    </div>
-                  </div>
-
-                  {/* Order Total Calculation */}
-                  <div className="ad-checkout-summary-box">
-                    <div className="ad-summary-line">
-                      <span>{isId ? 'Subtotal Paket' : 'Package Subtotal'}</span>
-                      <span>{selectedLicense === 'individual' ? 'Rp 1.490.000' : 'Rp 7.490.000'}</span>
-                    </div>
-                    <div className="ad-summary-line">
-                      <span>{isId ? 'Pajak Pertambahan Nilai (PPN 11%)' : 'Value Added Tax (VAT 11%)'}</span>
-                      <span>{isId ? 'Termasuk (Inclusive)' : 'Inclusive'}</span>
-                    </div>
-                    <div className="ad-summary-line ad-summary-line--total">
-                      <span>{isId ? 'Total Pembayaran' : 'Total Amount'}</span>
-                      <span className="total-highlight">
-                        {selectedLicense === 'individual' ? 'Rp 1.490.000 ($99)' : 'Rp 7.490.000 ($499)'}
-                      </span>
-                    </div>
-                  </div>
-
-                  {/* Action Buttons */}
-                  <div className="ad-checkout-actions">
-                    <button
-                      type="button"
-                      className="ad-checkout-confirm-btn"
-                      disabled={checkoutProcessing}
-                      onClick={() => {
-                        if (redirectUrl) {
-                          window.location.href = redirectUrl;
-                          return;
-                        }
-                        setCheckoutProcessing(true);
-                        setTimeout(() => {
-                          setCheckoutProcessing(false);
-                          setCheckoutSuccess(true);
-                          setIsPaperUnlocked(true);
-                        }, 1200);
-                      }}
-                    >
-                      {checkoutProcessing ? (
-                        <span>⏳ {isId ? 'Memproses Pembayaran...' : 'Processing Payment...'}</span>
-                      ) : (
-                        <span>✓ {isId ? 'Selesaikan Pembayaran & Dapatkan Akses' : 'Complete Payment & Unlock Full Paper'}</span>
-                      )}
-                    </button>
-
-                    <Link
-                      href={`/contact?service=research-paper&paper=${normalizedPaper.slug}&tier=${selectedLicense}`}
-                      className="ad-checkout-contact-link"
-                    >
-                      {isId ? 'Atau bayar via Invoice Resmi / Hubungi Tim →' : 'Or pay via Corporate Invoice / Contact Desk →'}
-                    </Link>
-                  </div>
+              <div className="ad-checkout-modal__body ad-checkout-success-body" style={{ padding: '32px 26px' }}>
+                <div
+                  style={{
+                    width: '60px',
+                    height: '60px',
+                    borderRadius: '50%',
+                    background: 'rgba(230, 57, 70, 0.14)',
+                    border: '1px solid rgba(230, 57, 70, 0.45)',
+                    color: '#E63946',
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    margin: '0 auto 18px'
+                  }}
+                >
+                  <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2">
+                    <circle cx="12" cy="12" r="10" />
+                    <polyline points="12 6 12 12 16 14" />
+                  </svg>
                 </div>
-              ) : (
-                /* Success Confirmation State */
-                <div className="ad-checkout-modal__body ad-checkout-success-body">
-                  <div className="ad-checkout-success-icon">✓</div>
-                  <h3 className="ad-checkout-success-title">
-                    {isId ? 'Pembayaran Berhasil Dikonfirmasi!' : 'Payment Verified Successfully!'}
-                  </h3>
-                  <p className="ad-checkout-success-desc">
-                    {isId
-                      ? 'Lisensi riset Anda telah aktif. Seluruh bab dokumen riset 58 halaman dan model finansial Excel telah terbuka untuk Anda baca dan unduh.'
-                      : 'Your research license is now active. All 58 pages and raw Excel datasets have been unlocked for immediate viewing and downloading.'}
-                  </p>
-                  <div className="ad-checkout-success-actions">
-                    <button
-                      type="button"
-                      className="ad-checkout-confirm-btn"
-                      onClick={() => {
-                        setIsCheckoutModalOpen(false);
-                        setCheckoutSuccess(false);
-                        const el = document.getElementById('article-research-paper');
-                        if (el) el.scrollIntoView({ behavior: 'smooth' });
-                      }}
-                    >
-                      {isId ? 'Buka & Baca Dokumen Sekarang →' : 'Read Unlocked Document Now →'}
-                    </button>
-                  </div>
+
+                <h3 className="ad-checkout-success-title" style={{ marginBottom: '10px' }}>
+                  {isCn ? '付费研究报告功能即将上线' : isId ? 'Akan Segera Hadir' : 'Coming Soon'}
+                </h3>
+
+                <p style={{ fontSize: '14.5px', fontWeight: 700, color: '#ffffff', margin: '0 0 10px' }}>
+                  {normalizedPaper.title}
+                </p>
+
+                <p className="ad-checkout-success-desc" style={{ marginBottom: '26px' }}>
+                  {isCn
+                    ? '付费深度研究报告与在线购买解锁功能目前仍在开发中，即将正式上线。感谢您的关注，敬请期待。'
+                    : isId
+                    ? 'Fitur pembelian dan akses penuh research paper berbayar saat ini masih dalam tahap pengembangan dan akan segera hadir. Terima kasih atas perhatian Anda.'
+                    : 'Paid research paper purchasing and full access unlock is currently under development and will launch soon. Thank you for your interest.'}
+                </p>
+
+                <div className="ad-checkout-actions">
+                  <button
+                    type="button"
+                    className="ad-checkout-confirm-btn"
+                    onClick={() => setIsCheckoutModalOpen(false)}
+                  >
+                    {isCn ? '我知道了' : isId ? 'Mengerti, Tutup' : 'Got It'}
+                  </button>
+
+                  <Link
+                    href={`/contact?service=research-paper&paper=${normalizedPaper.slug}`}
+                    className="ad-checkout-contact-link"
+                    onClick={() => setIsCheckoutModalOpen(false)}
+                  >
+                    {isCn ? '或联系我们登记早期获取意向 →' : isId ? 'Atau hubungi tim kami untuk informasi awal →' : 'Or contact our team for early access inquiries →'}
+                  </Link>
                 </div>
-              )}
+              </div>
             </div>
-          </div>
+          </div>,
+          document.body
         )}
       </article>
 
@@ -2106,20 +1369,23 @@ export default function ArticleDetail({ insight, relatedInsights = [], allInsigh
         }
 
         /* ====================================================================
-           01 · MAIN LAYOUT & PROSE
+           01 · MAIN LAYOUT & PROSE (Editorial Long-Form Flow)
            ==================================================================== */
         .ad-main-section {
-          padding: 64px 0 96px;
+          padding: 44px 0 76px;
           border-bottom: 1px solid rgba(255,255,255,0.06);
         }
         .ad-main-container {
-          max-width: 1240px;
+          max-width: 1120px;
         }
         .ad-layout-grid {
           display: grid;
-          grid-template-columns: minmax(0, 1fr) 360px;
-          gap: 52px;
+          grid-template-columns: minmax(0, 1fr) 275px;
+          gap: 56px;
           align-items: start;
+        }
+        .ad-content-col {
+          max-width: 750px;
         }
 
         /* Cover Figure */
@@ -2229,60 +1495,252 @@ export default function ArticleDetail({ insight, relatedInsights = [], allInsigh
           color: #E63946;
         }
 
-        /* Prose Styling */
+        /* Prose Styling — Clean Editorial Flow */
         .ad-prose {
-          color: rgba(255, 255, 255, 0.84);
-          font-size: 16.5px;
-          line-height: 1.85;
+          color: rgba(255, 255, 255, 0.88);
+          font-size: 17px;
+          line-height: 1.88;
         }
         .ad-prose p.lede {
           font-size: 19px;
           font-weight: 500;
-          line-height: 1.72;
+          line-height: 1.75;
           color: #ffffff;
-          padding: 22px 26px;
-          border-radius: 18px;
-          background: linear-gradient(135deg, rgba(230,57,70,0.12) 0%, rgba(16,19,28,0.9) 100%);
-          border-left: 4px solid #E63946;
+          padding: 16px 0 16px 22px;
+          border-left: 3px solid #E63946;
           margin-bottom: 32px;
         }
         .ad-prose h2 {
           color: #FFFFFF;
-          font-size: clamp(22px, 2.5vw, 29px);
+          font-size: clamp(22px, 2.4vw, 28px);
           font-weight: 800;
-          margin: 44px 0 16px;
+          line-height: 1.3;
+          margin: 48px 0 18px;
           padding-bottom: 10px;
-          border-bottom: 1px solid rgba(255,255,255,0.08);
+          border-bottom: 1px solid rgba(255,255,255,0.1);
           letter-spacing: -0.02em;
         }
+        .ad-prose h2:first-child {
+          margin-top: 8px;
+        }
         .ad-prose h3 {
-          color: #ff8a93;
-          font-size: clamp(18px, 2vw, 22px);
+          color: #f4f6fa;
+          font-size: clamp(18px, 1.9vw, 21px);
           font-weight: 700;
-          margin: 32px 0 12px;
+          line-height: 1.38;
+          margin: 34px 0 12px;
+          padding-left: 14px;
+          border-left: 3px solid #E63946;
         }
         .ad-prose p {
-          margin: 0 0 20px;
-          color: rgba(255, 255, 255, 0.8);
+          margin: 0 0 22px;
+          color: rgba(255, 255, 255, 0.84);
         }
         .ad-prose ul, .ad-prose ol {
-          margin: 0 0 24px 20px;
-          color: rgba(255, 255, 255, 0.8);
+          margin: 0 0 26px 22px;
+          color: rgba(255, 255, 255, 0.84);
         }
         .ad-prose li {
-          margin-bottom: 10px;
+          margin-bottom: 11px;
+          line-height: 1.78;
         }
         .ad-prose strong {
           color: #FFFFFF;
+          font-weight: 700;
         }
         .ad-prose blockquote {
-          margin: 28px 0;
-          padding: 22px 26px;
+          margin: 30px 0;
+          padding: 16px 22px;
           border-left: 3px solid #E63946;
-          background: rgba(255, 255, 255, 0.03);
-          border-radius: 0 14px 14px 0;
+          background: rgba(255, 255, 255, 0.025);
+          border-radius: 0 10px 10px 0;
           color: rgba(255, 255, 255, 0.92);
           font-style: italic;
+        }
+        @media (min-width: 1041px) {
+          .ad-inline-toc {
+            display: none;
+          }
+        }
+        .ad-plain-section {
+          margin-top: 48px;
+          padding-top: 32px;
+          border-top: 1px solid rgba(255,255,255,0.09);
+          scroll-margin-top: 104px;
+        }
+        .ad-plain-head {
+          margin-bottom: 20px;
+        }
+        .ad-plain-title {
+          font-size: 20px;
+          font-weight: 700;
+          color: #ffffff;
+          margin: 0;
+          letter-spacing: -0.015em;
+        }
+        .ad-faq-plain-list {
+          display: flex;
+          flex-direction: column;
+        }
+        .ad-faq-plain-item {
+          border-bottom: 1px solid rgba(255,255,255,0.08);
+        }
+        .ad-faq-plain-q {
+          width: 100%;
+          padding: 16px 0;
+          background: transparent;
+          border: none;
+          color: #ffffff;
+          display: flex;
+          align-items: center;
+          justify-content: space-between;
+          gap: 16px;
+          text-align: left;
+          font-size: 15.5px;
+          font-weight: 600;
+          cursor: pointer;
+        }
+        .ad-faq-plain-q:hover {
+          color: #ff8a93;
+        }
+        .ad-faq-plain-chevron {
+          color: #E63946;
+          font-size: 18px;
+          font-weight: 700;
+          flex-shrink: 0;
+        }
+        .ad-faq-plain-a {
+          padding: 0 0 18px;
+        }
+        .ad-faq-plain-a p {
+          margin: 0;
+          font-size: 15px;
+          line-height: 1.75;
+          color: rgba(255,255,255,0.76);
+        }
+        .ad-ref-plain-list {
+          margin: 0;
+          padding-left: 20px;
+          display: flex;
+          flex-direction: column;
+          gap: 14px;
+          color: rgba(255,255,255,0.75);
+        }
+        .ad-ref-plain-item {
+          line-height: 1.6;
+        }
+        .ad-ref-plain-title {
+          font-size: 15px;
+          font-weight: 600;
+          color: rgba(255,255,255,0.92);
+        }
+        .ad-ref-plain-meta {
+          font-size: 13px;
+          color: rgba(255,255,255,0.55);
+          display: flex;
+          flex-wrap: wrap;
+          gap: 6px;
+          margin-top: 2px;
+        }
+        .ad-side-toc {
+          padding-bottom: 20px;
+          border-bottom: 1px solid rgba(255,255,255,0.08);
+        }
+        .ad-side-toc__head {
+          display: flex;
+          align-items: center;
+          justify-content: space-between;
+          font-size: 11px;
+          font-weight: 800;
+          letter-spacing: 0.14em;
+          color: rgba(255,255,255,0.55);
+          margin-bottom: 12px;
+        }
+        .ad-side-toc__pct {
+          color: #E63946;
+        }
+        .ad-side-note {
+          padding-top: 4px;
+        }
+        .ad-side-note__kicker {
+          font-size: 11px;
+          font-weight: 800;
+          letter-spacing: 0.14em;
+          color: #E63946;
+          margin-bottom: 8px;
+        }
+        .ad-side-note__desc {
+          font-size: 13.5px;
+          line-height: 1.6;
+          color: rgba(255,255,255,0.7);
+          margin: 0 0 12px;
+        }
+        .ad-side-note__link {
+          display: inline-flex;
+          align-items: center;
+          font-size: 13.5px;
+          font-weight: 700;
+          color: #ffffff;
+          text-decoration: none;
+          border-bottom: 1px solid #E63946;
+          padding-bottom: 2px;
+        }
+        .ad-side-note__link:hover {
+          color: #ff8a93;
+        }
+        .ad-related-all-link {
+          font-size: 13.5px;
+          font-weight: 700;
+          color: #ff8a93;
+          text-decoration: none;
+        }
+        .ad-related-all-link:hover {
+          text-decoration: underline;
+        }
+        .ad-related-editorial-list {
+          display: flex;
+          flex-direction: column;
+        }
+        .ad-rel-row {
+          padding: 24px 0;
+          border-bottom: 1px solid rgba(255,255,255,0.08);
+        }
+        .ad-rel-row:first-child {
+          border-top: 1px solid rgba(255,255,255,0.08);
+        }
+        .ad-rel-row__meta {
+          display: flex;
+          align-items: center;
+          gap: 8px;
+          font-size: 12px;
+          color: rgba(255,255,255,0.52);
+          margin-bottom: 6px;
+        }
+        .ad-rel-row__cat {
+          color: #ff8a93;
+          font-weight: 700;
+          text-transform: uppercase;
+          letter-spacing: 0.06em;
+        }
+        .ad-rel-row__title {
+          margin: 0 0 6px;
+          font-size: 19px;
+          font-weight: 750;
+          line-height: 1.35;
+        }
+        .ad-rel-row__title a {
+          color: #ffffff;
+          text-decoration: none;
+        }
+        .ad-rel-row__title a:hover {
+          color: #ff8a93;
+        }
+        .ad-rel-row__excerpt {
+          margin: 0;
+          font-size: 14.5px;
+          line-height: 1.62;
+          color: rgba(255,255,255,0.68);
+          max-width: 780px;
         }
 
         /* Shared Block Sections inside Article */
@@ -3697,245 +3155,114 @@ export default function ArticleDetail({ insight, relatedInsights = [], allInsigh
           font-size: 12px;
         }
 
-        /* FAQ Accordion */
-        .ad-faq-header {
-          display: flex;
-          align-items: flex-end;
-          justify-content: space-between;
-          flex-wrap: wrap;
-          gap: 16px;
-          margin-bottom: 22px;
+        /* Plain Editorial FAQ & References Sections */
+        .ad-plain-section {
+          margin-top: 48px;
+          padding-top: 32px;
+          border-top: 1px solid rgba(255,255,255,0.09);
+          scroll-margin-top: 104px;
         }
-        .ad-faq-expand-btn {
-          padding: 8px 16px;
-          border-radius: 999px;
-          background: rgba(255,255,255,0.05);
-          border: 1px solid rgba(255,255,255,0.14);
-          color: rgba(255,255,255,0.85);
-          font-size: 12.5px;
-          font-weight: 600;
-          cursor: pointer;
+        .ad-plain-head {
+          margin-bottom: 20px;
         }
-        .ad-faq-list {
+        .ad-plain-title {
+          font-size: 20px;
+          font-weight: 700;
+          color: #ffffff;
+          margin: 0;
+          letter-spacing: -0.015em;
+        }
+        .ad-faq-plain-list {
           display: flex;
           flex-direction: column;
-          gap: 12px;
         }
-        .ad-faq-item {
-          border-radius: 16px;
-          background: rgba(16,19,28,0.88);
-          border: 1px solid rgba(255,255,255,0.08);
-          overflow: hidden;
-          transition: border-color 0.25s ease;
+        .ad-faq-plain-item {
+          border-bottom: 1px solid rgba(255,255,255,0.08);
         }
-        .ad-faq-item.is-open {
-          border-color: rgba(230,57,70,0.45);
-        }
-        .ad-faq-item__q {
+        .ad-faq-plain-q {
           width: 100%;
-          padding: 18px 22px;
+          padding: 16px 0;
           background: transparent;
           border: none;
           color: #ffffff;
           display: flex;
           align-items: center;
-          gap: 14px;
+          justify-content: space-between;
+          gap: 16px;
           text-align: left;
+          font-size: 15.5px;
+          font-weight: 600;
           cursor: pointer;
         }
-        .ad-faq-item__num {
-          font-size: 11.5px;
-          font-weight: 800;
+        .ad-faq-plain-q:hover {
+          color: #ff8a93;
+        }
+        .ad-faq-plain-chevron {
           color: #E63946;
-          background: rgba(230,57,70,0.14);
-          border: 1px solid rgba(230,57,70,0.3);
-          padding: 4px 8px;
-          border-radius: 7px;
+          font-size: 18px;
+          font-weight: 700;
           flex-shrink: 0;
         }
-        .ad-faq-item__text {
-          flex: 1;
-          font-size: 15.5px;
-          font-weight: 700;
-          line-height: 1.4;
+        .ad-faq-plain-a {
+          padding: 0 0 18px;
         }
-        .ad-faq-item__chevron {
-          font-size: 20px;
-          color: #E63946;
-          font-weight: 700;
-        }
-        .ad-faq-item__a {
-          padding: 0 22px 20px 58px;
-        }
-        .ad-faq-item__a p {
+        .ad-faq-plain-a p {
           margin: 0;
-          font-size: 14.5px;
-          line-height: 1.72;
-          color: rgba(255,255,255,0.75);
+          font-size: 15px;
+          line-height: 1.75;
+          color: rgba(255,255,255,0.76);
         }
-
-        /* References */
-        .ad-ref-list {
+        .ad-ref-plain-list {
+          margin: 0;
+          padding-left: 20px;
           display: flex;
           flex-direction: column;
-          gap: 12px;
-        }
-        .ad-ref-card {
-          display: flex;
-          align-items: flex-start;
           gap: 14px;
-          padding: 18px 22px;
-          border-radius: 16px;
-          background: rgba(16,19,28,0.85);
-          border: 1px solid rgba(255,255,255,0.08);
+          color: rgba(255,255,255,0.75);
         }
-        .ad-ref-card__num {
-          font-size: 13px;
-          font-weight: 800;
-          color: #E63946;
+        .ad-ref-plain-item {
+          line-height: 1.6;
         }
-        .ad-ref-card__title {
+        .ad-ref-plain-title {
           font-size: 15px;
-          font-weight: 700;
-          color: #ffffff;
-          margin-bottom: 4px;
+          font-weight: 600;
+          color: rgba(255,255,255,0.92);
         }
-        .ad-ref-card__meta {
-          display: flex;
-          align-items: center;
-          flex-wrap: wrap;
-          gap: 8px;
+        .ad-ref-plain-meta {
           font-size: 13px;
-          color: rgba(255,255,255,0.58);
-        }
-        .ad-ref-card__badge {
-          padding: 2px 9px;
-          border-radius: 999px;
-          background: rgba(255,255,255,0.06);
-          font-size: 11px;
-          color: rgba(255,255,255,0.8);
+          color: rgba(255,255,255,0.55);
+          display: flex;
+          flex-wrap: wrap;
+          gap: 6px;
+          margin-top: 2px;
         }
 
         /* ====================================================================
-           SIDEBAR (Search + TOC + CTA)
+           SIDEBAR (Minimal Sticky TOC + Quiet Advisory Note)
            ==================================================================== */
         .ad-sidebar {
           position: sticky;
           top: 96px;
           display: flex;
           flex-direction: column;
-          gap: 22px;
+          gap: 24px;
         }
-        .ad-side-card {
-          padding: 24px;
-          border-radius: 20px;
-          background: linear-gradient(165deg, rgba(18,21,30,0.92) 0%, rgba(10,12,18,0.96) 100%);
-          border: 1px solid rgba(255,255,255,0.09);
-          box-shadow: 0 20px 44px rgba(0,0,0,0.4);
+        .ad-side-toc {
+          padding-bottom: 20px;
+          border-bottom: 1px solid rgba(255,255,255,0.08);
         }
-        .ad-side-card__kicker {
-          display: flex;
-          align-items: center;
-          gap: 8px;
-          font-size: 11.5px;
-          font-weight: 800;
-          letter-spacing: 0.14em;
-          text-transform: uppercase;
-          color: #E63946;
-          margin-bottom: 14px;
-        }
-        .ad-side-search {
-          position: relative;
-          margin-bottom: 14px;
-        }
-        .ad-side-search input {
-          width: 100%;
-          padding: 10px 32px 10px 14px;
-          border-radius: 12px;
-          background: rgba(255,255,255,0.05);
-          border: 1px solid rgba(255,255,255,0.14);
-          color: #ffffff;
-          font-size: 13px;
-          outline: none;
-        }
-        .ad-side-search input:focus {
-          border-color: #E63946;
-        }
-        .ad-side-search__clear {
-          position: absolute;
-          right: 10px;
-          top: 50%;
-          transform: translateY(-50%);
-          background: transparent;
-          border: none;
-          color: rgba(255,255,255,0.5);
-          cursor: pointer;
-          font-size: 16px;
-        }
-        .ad-side-search__sub {
-          font-size: 11px;
-          font-weight: 700;
-          color: rgba(255,255,255,0.48);
-          text-transform: uppercase;
-          letter-spacing: 0.08em;
-          margin-bottom: 8px;
-        }
-        .ad-side-search__list {
-          list-style: none;
-          margin: 0;
-          padding: 0;
-          display: flex;
-          flex-direction: column;
-          gap: 8px;
-        }
-        .ad-side-search__item {
-          display: flex;
-          flex-direction: column;
-          gap: 2px;
-          padding: 9px 11px;
-          border-radius: 10px;
-          background: rgba(255,255,255,0.03);
-          border: 1px solid rgba(255,255,255,0.06);
-          text-decoration: none;
-          transition: all 0.2s ease;
-        }
-        .ad-side-search__item:hover {
-          border-color: rgba(230,57,70,0.45);
-          background: rgba(230,57,70,0.08);
-        }
-        .ad-side-search__cat {
-          font-size: 9.5px;
-          font-weight: 800;
-          text-transform: uppercase;
-          letter-spacing: 0.08em;
-          color: #ff8a93;
-        }
-        .ad-side-search__title {
-          font-size: 12.5px;
-          font-weight: 600;
-          line-height: 1.38;
-          color: rgba(255,255,255,0.9);
-        }
-        .ad-side-search__empty {
-          font-size: 12.5px;
-          color: rgba(255,255,255,0.5);
-          padding: 8px 0;
-        }
-
-        /* Sidebar TOC */
-        .ad-side-card__toc-head {
+        .ad-side-toc__head {
           display: flex;
           align-items: center;
           justify-content: space-between;
-          margin-bottom: 14px;
-        }
-        .ad-side-card__pct {
-          font-size: 11.5px;
+          font-size: 11px;
           font-weight: 800;
-          color: #ff8a93;
-          background: rgba(230,57,70,0.16);
-          padding: 3px 9px;
-          border-radius: 999px;
+          letter-spacing: 0.14em;
+          color: rgba(255,255,255,0.55);
+          margin-bottom: 12px;
+        }
+        .ad-side-toc__pct {
+          color: #E63946;
         }
         .ad-toc-list {
           list-style: none;
@@ -3943,30 +3270,30 @@ export default function ArticleDetail({ insight, relatedInsights = [], allInsigh
           padding: 0;
           display: flex;
           flex-direction: column;
-          gap: 6px;
-          max-height: 340px;
+          gap: 4px;
+          max-height: 420px;
           overflow-y: auto;
         }
         .ad-toc-item a {
           display: flex;
           align-items: flex-start;
-          gap: 9px;
-          padding: 7px 10px;
-          border-radius: 10px;
+          gap: 8px;
+          padding: 6px 10px;
+          border-radius: 6px;
           border-left: 2px solid transparent;
           font-size: 13px;
-          line-height: 1.42;
-          color: rgba(255,255,255,0.62);
+          line-height: 1.45;
+          color: rgba(255,255,255,0.6);
           text-decoration: none;
           transition: all 0.2s ease;
         }
         .ad-toc-item--sub a {
-          padding-left: 22px;
+          padding-left: 20px;
           font-size: 12.2px;
         }
         .ad-toc-item.is-active a,
         .ad-toc-item a:hover {
-          background: rgba(230,57,70,0.1);
+          background: rgba(230,57,70,0.08);
           border-left-color: #E63946;
           color: #ffffff;
           font-weight: 600;
@@ -3977,185 +3304,140 @@ export default function ArticleDetail({ insight, relatedInsights = [], allInsigh
           color: #E63946;
           flex-shrink: 0;
         }
-
-        /* Sidebar CTA Card */
-        .ad-side-card--cta {
-          background: linear-gradient(145deg, rgba(230,57,70,0.18) 0%, rgba(14,17,25,0.96) 100%);
-          border-color: rgba(230,57,70,0.38);
+        .ad-side-note {
+          padding-top: 2px;
         }
-        .ad-side-card--cta h4 {
-          font-size: 19px;
+        .ad-side-note__kicker {
+          font-size: 11px;
           font-weight: 800;
-          margin: 0 0 10px;
-          line-height: 1.3;
-          color: #ffffff;
+          letter-spacing: 0.14em;
+          color: #E63946;
+          margin-bottom: 8px;
         }
-        .ad-side-card--cta p {
+        .ad-side-note__desc {
           font-size: 13.5px;
-          line-height: 1.62;
-          color: rgba(255,255,255,0.76);
-          margin: 0 0 18px;
+          line-height: 1.65;
+          color: rgba(255,255,255,0.7);
+          margin: 0 0 12px;
         }
-        .ad-side-card__cta-btns {
-          display: flex;
-          flex-direction: column;
-          gap: 10px;
-        }
-        .ad-btn {
+        .ad-side-note__link {
           display: inline-flex;
           align-items: center;
-          justify-content: center;
-          padding: 11px 20px;
-          border-radius: 999px;
-          font-size: 13px;
+          font-size: 13.5px;
           font-weight: 700;
+          color: #ffffff;
           text-decoration: none;
-          transition: all 0.25s ease;
+          border-bottom: 1px solid #E63946;
+          padding-bottom: 2px;
         }
-        .ad-btn--primary {
-          background: #E63946;
-          color: #ffffff;
-        }
-        .ad-btn--primary:hover {
-          background: #ff4757;
-          transform: translateY(-2px);
-        }
-        .ad-btn--secondary {
-          background: rgba(255,255,255,0.06);
-          border: 1px solid rgba(255,255,255,0.16);
-          color: #ffffff;
-        }
-        .ad-btn--secondary:hover {
-          border-color: #E63946;
+        .ad-side-note__link:hover {
+          color: #ff8a93;
         }
 
         /* ====================================================================
-           02 · RELATED ARTICLES
+           02 · CONTINUE READING (Editorial List Layout)
            ==================================================================== */
         .ad-related-section {
-          padding: 80px 0 104px;
+          padding: 64px 0 88px;
           background: #090B10;
         }
         .ad-related-head {
           display: flex;
-          align-items: flex-end;
+          align-items: center;
           justify-content: space-between;
           flex-wrap: wrap;
           gap: 16px;
-          margin-bottom: 36px;
+          margin-bottom: 24px;
         }
-        .ad-related-grid {
-          display: grid;
-          grid-template-columns: repeat(3, 1fr);
-          gap: 24px;
-        }
-        .ad-rel-card {
-          border-radius: 20px;
-          overflow: hidden;
-          background: rgba(15,18,26,0.92);
-          border: 1px solid rgba(255,255,255,0.08);
-          display: flex;
-          flex-direction: column;
-          transition: all 0.3s ease;
-        }
-        .ad-rel-card:hover {
-          transform: translateY(-5px);
-          border-color: rgba(230,57,70,0.42);
-        }
-        .ad-rel-card__media {
-          position: relative;
-          aspect-ratio: 16 / 10;
-          display: block;
-          overflow: hidden;
-        }
-        .ad-rel-card__media img {
-          width: 100%;
-          height: 100%;
-          object-fit: cover;
-          transition: transform 0.5s ease;
-        }
-        .ad-rel-card:hover .ad-rel-card__media img {
-          transform: scale(1.05);
-        }
-        .ad-rel-card__cat {
-          position: absolute;
-          top: 12px;
-          left: 12px;
-          padding: 4px 11px;
-          border-radius: 999px;
-          background: rgba(8,9,12,0.82);
-          border: 1px solid rgba(255,255,255,0.14);
-          font-size: 10px;
-          font-weight: 800;
-          letter-spacing: 0.08em;
-          text-transform: uppercase;
+        .ad-related-all-link {
+          font-size: 13.5px;
+          font-weight: 700;
           color: #ff8a93;
+          text-decoration: none;
         }
-        .ad-rel-card__body {
-          padding: 22px;
+        .ad-related-all-link:hover {
+          text-decoration: underline;
+        }
+        .ad-related-editorial-list {
           display: flex;
           flex-direction: column;
-          flex: 1;
         }
-        .ad-rel-card__meta {
+        .ad-rel-row {
+          padding: 24px 0;
+          border-bottom: 1px solid rgba(255,255,255,0.08);
+        }
+        .ad-rel-row:first-child {
+          border-top: 1px solid rgba(255,255,255,0.08);
+        }
+        .ad-rel-row__meta {
           display: flex;
+          align-items: center;
           gap: 8px;
           font-size: 12px;
-          color: rgba(255,255,255,0.5);
-          margin-bottom: 10px;
+          color: rgba(255,255,255,0.52);
+          margin-bottom: 6px;
         }
-        .ad-rel-card__body h3 {
-          font-size: 17.5px;
+        .ad-rel-row__cat {
+          color: #ff8a93;
           font-weight: 700;
-          line-height: 1.38;
-          margin: 0 0 10px;
+          text-transform: uppercase;
+          letter-spacing: 0.06em;
         }
-        .ad-rel-card__body h3 a {
+        .ad-rel-row__title {
+          margin: 0 0 6px;
+          font-size: 19px;
+          font-weight: 750;
+          line-height: 1.35;
+        }
+        .ad-rel-row__title a {
           color: #ffffff;
           text-decoration: none;
         }
-        .ad-rel-card__body p {
-          font-size: 13.5px;
-          line-height: 1.62;
-          color: rgba(255,255,255,0.65);
-          margin: 0 0 18px;
-          flex: 1;
+        .ad-rel-row__title a:hover {
+          color: #ff8a93;
         }
-        .ad-rel-card__more {
-          display: inline-flex;
-          align-items: center;
-          gap: 6px;
-          font-size: 13px;
-          font-weight: 700;
-          color: #E63946;
-          text-decoration: none;
+        .ad-rel-row__excerpt {
+          margin: 0;
+          font-size: 14.5px;
+          line-height: 1.62;
+          color: rgba(255,255,255,0.68);
+          max-width: 780px;
         }
 
         /* Lightbox */
         .ad-lightbox {
           position: fixed;
           inset: 0;
+          width: 100vw;
+          height: 100vh;
           z-index: 99999;
           background: rgba(4,6,10,0.88);
           backdrop-filter: blur(12px);
+          -webkit-backdrop-filter: blur(12px);
           display: flex;
           align-items: center;
           justify-content: center;
-          padding: 24px;
+          padding: 20px;
+          overflow-y: auto;
         }
         .ad-lightbox__inner {
           position: relative;
-          max-width: 980px;
+          max-width: 960px;
           width: 100%;
+          max-height: calc(100vh - 40px);
+          display: flex;
+          flex-direction: column;
           border-radius: 22px;
           overflow: hidden;
           background: #0D1017;
           border: 1px solid rgba(255,255,255,0.16);
+          box-shadow: 0 32px 90px rgba(0, 0, 0, 0.85);
         }
         .ad-lightbox__close {
           position: absolute;
           top: 14px;
           right: 14px;
+          z-index: 3;
           width: 38px;
           height: 38px;
           border-radius: 50%;
@@ -4163,13 +3445,21 @@ export default function ArticleDetail({ insight, relatedInsights = [], allInsigh
           border: 1px solid rgba(255,255,255,0.2);
           color: #ffffff;
           font-size: 22px;
+          line-height: 1;
+          display: flex;
+          align-items: center;
+          justify-content: center;
           cursor: pointer;
         }
         .ad-lightbox__img {
           width: 100%;
-          max-height: 72vh;
-          object-fit: cover;
+          max-height: 74vh;
+          object-fit: contain;
+          background: #07090E;
           display: block;
+          opacity: 1 !important;
+          filter: none !important;
+          transform: none !important;
         }
         .ad-lightbox__caption {
           padding: 18px 24px;

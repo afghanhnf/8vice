@@ -57,29 +57,6 @@ export function normalizeResearchPaper(dbItem, staticFallback = null, lang = 'en
   const source = dbItem || staticFallback || {};
   const fb = staticFallback || {};
 
-  const priceIdr =
-    dbItem?.paper_price_idr !== null && dbItem?.paper_price_idr !== undefined && dbItem?.paper_price_idr !== ''
-      ? Number(dbItem.paper_price_idr)
-      : fb?.pricing?.individualPriceIdr ?? null;
-
-  const originalPriceIdr =
-    dbItem?.paper_original_price_idr !== null &&
-    dbItem?.paper_original_price_idr !== undefined &&
-    dbItem?.paper_original_price_idr !== ''
-      ? Number(dbItem.paper_original_price_idr)
-      : null;
-
-  const priceIdrFormatted = priceIdr !== null ? formatRupiah(priceIdr) : '';
-  const originalPriceIdrFormatted =
-    originalPriceIdr && (!priceIdr || originalPriceIdr > priceIdr)
-      ? formatRupiah(originalPriceIdr)
-      : '';
-
-  const priceUsd =
-    dbItem?.paper_price_usd ||
-    fb?.pricing?.individualPriceUsd ||
-    '';
-
   const pagesCount = Number(dbItem?.paper_pages || fb?.pagesCount || 58);
 
   const fileFormat =
@@ -94,13 +71,23 @@ export function normalizeResearchPaper(dbItem, staticFallback = null, lang = 'en
   const badge =
     getLocalizedText(dbItem?.paper_badge, lang) ||
     (isCn ? fb?.badgeCn : isId ? fb?.badgeId : fb?.badge) ||
-    (isCn ? '锁定专享 · 深度研究报告' : isId ? 'RISET MENDALAM · DOKUMEN TERKUNCI' : 'LOCKED RESEARCH PAPER');
+    (isCn ? '即将上线 · 深度研究报告' : isId ? 'RISET MENDALAM · SEGERA HADIR' : 'RESEARCH PAPER · COMING SOON');
 
   const scalevUrl = (dbItem?.research_paper_link || fb?.paymentLink || '').trim();
 
+  // Paid research papers are currently in development; hide prices and show neutral access CTA
+  const priceIdr = null;
+  const originalPriceIdr = null;
+  const priceIdrFormatted = '';
+  const originalPriceIdrFormatted = '';
+  const priceUsd = '';
+
   const ctaLabel =
-    getLocalizedText(dbItem?.paper_cta_label, lang) ||
-    (isCn ? '通过 Scalev 购买解锁报告' : isId ? 'Beli & Buka Akses via Scalev' : 'Unlock & Buy via Scalev');
+    isCn
+      ? '即将上线 · 查看详情'
+      : isId
+      ? 'Akan Segera Hadir · Akses Riset'
+      : 'Coming Soon · Access Paper';
 
   const includesFromDb = getLocalizedList(dbItem?.paper_includes, lang);
   const includesFromFallback = fb?.pricing?.featuresIndividual
@@ -129,8 +116,8 @@ export function normalizeResearchPaper(dbItem, staticFallback = null, lang = 'en
   const defaultHighlights = [
     { value: `${pagesCount} pp`, label: isCn ? '研究篇幅' : isId ? 'Halaman Riset' : 'Paper Volume' },
     { value: isCn ? 'PDF / 数据表' : 'PDF + Data', label: isCn ? '交付格式' : isId ? 'Format Berkas' : 'Deliverable' },
-    { value: scalevUrl ? 'Scalev' : 'Direct', label: isCn ? '直连结账' : isId ? 'Akses Instan' : 'Direct Checkout' },
-    { value: dbItem?.is_paywall_locked !== false ? (isCn ? '专享锁定' : isId ? 'Terkunci' : 'Locked') : 'Open', label: isCn ? '访问状态' : isId ? 'Status Akses' : 'Access Mode' },
+    { value: isCn ? '即将上线' : isId ? 'Segera Hadir' : 'Coming Soon', label: isCn ? '开发进度' : isId ? 'Status Akses' : 'Access Status' },
+    { value: isCn ? '开发中' : isId ? 'Pengembangan' : 'In Dev', label: isCn ? '付费版本' : isId ? 'Fitur Berbayar' : 'Paid Access' },
   ];
 
   const highlights = fb?.highlights

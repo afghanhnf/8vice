@@ -637,7 +637,7 @@ img[loading="lazy"].is-loaded,
    12. M3 INERTIA PAGE TRANSITIONS (Fade Through)
    ============================================================ */
 .m3-page-transition {
-  animation: m3PageFadeThrough var(--m3-duration-medium-3) var(--m3-easing-emphasized-decelerate) both;
+  animation: m3PageFadeThrough var(--m3-duration-medium-3) var(--m3-easing-emphasized-decelerate) backwards;
 }
 
 @keyframes m3PageFadeThrough {
@@ -647,7 +647,7 @@ img[loading="lazy"].is-loaded,
   }
   to {
     opacity: 1;
-    transform: translateY(0) scale(1);
+    transform: none;
   }
 }
 

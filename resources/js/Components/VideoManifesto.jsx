@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { createPortal } from 'react-dom';
 import { useTranslation } from '@/Contexts/TranslationContext';
 
 export default function VideoManifesto({ isId = false, fullSection = false }) {
@@ -340,13 +341,15 @@ export default function VideoManifesto({ isId = false, fullSection = false }) {
       </section>
       )}
 
-      {/* Video Modal Popup */}
-      {isOpen && (
+      {/* Video Modal Popup (Rendered via Portal to document.body) */}
+      {isOpen && typeof document !== 'undefined' && createPortal(
         <div 
+          role="dialog"
+          aria-modal="true"
           style={{ 
             position: 'fixed', 
             inset: 0, 
-            zIndex: 9999, 
+            zIndex: 99999, 
             display: 'flex', 
             alignItems: 'center', 
             justifyContent: 'center', 
@@ -405,7 +408,8 @@ export default function VideoManifesto({ isId = false, fullSection = false }) {
               allowFullScreen
             />
           </div>
-        </div>
+        </div>,
+        document.body
       )}
     </>
   );

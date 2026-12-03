@@ -313,6 +313,8 @@ class DatabaseSeeder extends Seeder
             ],
         ];
 
+        $richBodies = \App\Helpers\InsightContentDefaults::getBodies();
+
         foreach (SeedData::getInsights() as $insight) {
             $isPaper = !empty($insight->is_research_paper);
             $paperTags = $isPaper
@@ -369,7 +371,7 @@ class DatabaseSeeder extends Seeder
                 'author_name' => $insight->author_name,
                 'author_role' => $insight->author_role,
                 'excerpt' => $this->json(['en' => $insight->excerpt, 'id' => $idExcerpt, 'cn' => $cnExcerpt]),
-                'body' => $this->json([
+                'body' => $this->json($richBodies[$insight->slug] ?? [
                     'en' => "<p>{$insight->excerpt}</p><p>For comprehensive strategic counsel and tailored sector briefings, contact the 8vice bilateral advisory desk.</p>",
                     'id' => "<p>{$idExcerpt}</p><p>Untuk konsultasi strategis komprehensif dan kajian sektoral mendalam, hubungi meja penasihat bilateral 8vice.</p>",
                     'cn' => "<p>{$cnExcerpt}</p><p>如需获取更详尽的双边战略咨询建议与特定行业定制研报，请随时联络 8vice 战略顾问咨询窗口。</p>"

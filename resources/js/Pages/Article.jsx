@@ -1,4 +1,5 @@
 import React, { useState, useMemo, useEffect } from 'react';
+import { createPortal } from 'react-dom';
 import SeoHead from '@/Components/SeoHead';
 import Link from '@/Components/LocalizedLink';
 import MainLayout from '@/Layouts/MainLayout';
@@ -151,6 +152,7 @@ export default function Article({ insights = [], pageContent = null }) {
   const [activeCategory, setActiveCategory] = useState('All');
   const [searchQuery, setSearchQuery] = useState('');
   const [isPartnerModalOpen, setIsPartnerModalOpen] = useState(false);
+  const [comingSoonPaper, setComingSoonPaper] = useState(null);
 
   /* Partnership Registration Form State */
   const [partnerForm, setPartnerForm] = useState({
@@ -206,17 +208,26 @@ export default function Article({ insights = [], pageContent = null }) {
     return () => observer.disconnect();
   }, [lang, activeCategory, searchQuery]);
 
-  /* Lock body scroll when modal is open */
+  /* Lock body scroll & Escape close when modal is open */
   useEffect(() => {
-    if (isPartnerModalOpen) {
+    const hasOpenModal = Boolean(isPartnerModalOpen || comingSoonPaper);
+    const onKeyDown = (e) => {
+      if (e.key === 'Escape') {
+        setIsPartnerModalOpen(false);
+        setComingSoonPaper(null);
+      }
+    };
+    if (hasOpenModal) {
       document.body.style.overflow = 'hidden';
+      window.addEventListener('keydown', onKeyDown);
     } else {
       document.body.style.overflow = '';
     }
     return () => {
       document.body.style.overflow = '';
+      window.removeEventListener('keydown', onKeyDown);
     };
-  }, [isPartnerModalOpen]);
+  }, [isPartnerModalOpen, comingSoonPaper]);
 
   const categories = useMemo(() => {
     const set = new Set();
@@ -352,12 +363,12 @@ export default function Article({ insights = [], pageContent = null }) {
         chinaResearchSubtitle:
           '8 Vice 基于对 120+ 家制造企业的运营审计、40% TKDN 合规矩阵以及双边工业园区成本模型撰写的深度实证研究报告。',
         chinaResearchBadge: '独家研究报告 · 2026',
-        chinaResearchLockedPill: '🔒 锁定文档 · 付费专享',
-        chinaResearchPriceLabel: '完整高管授权价格：',
+        chinaResearchLockedPill: '🔒 即将上线 · 功能开发中',
+        chinaResearchPriceLabel: '访问状态：',
         chinaResearchPriceNote:
           '包含完整 58 页 PDF 研究报告、24 页高管演示文稿（PPT）以及原始财务模型数据表（.xlsx）。',
-        chinaResearchCtaPrimary: '阅读文章并获取研究报告',
-        chinaResearchCtaLocked: '解锁完整报告 ($99 / Rp 1.49M)',
+        chinaResearchCtaPrimary: '阅读文章与报告摘要',
+        chinaResearchCtaLocked: '即将上线 · 申请获取完整报告',
         chinaResearchOtherTitle: '其他中国跨境战略与政策研究报告',
         streamEyebrow: '精选观点与深度文章',
         streamTitle: '最新高管简报与市场洞察。',
@@ -470,12 +481,12 @@ export default function Article({ insights = [], pageContent = null }) {
         chinaResearchSubtitle:
           'Kajian empiris mendalam 8 Vice berbasis audit operasional 120+ korporasi manufaktur, matriks formula 40% TKDN, dan pemodelan biaya kawasan industri bilateral.',
         chinaResearchBadge: 'LAPORAN RISET EKSKLUSIF · 2026',
-        chinaResearchLockedPill: '🔒 DOKUMEN TERKUNCI · AKSES BERBAYAR',
-        chinaResearchPriceLabel: 'Harga Lisensi Eksekutif Lengkap:',
+        chinaResearchLockedPill: '🔒 SEGERA HADIR · DALAM PENGEMBANGAN',
+        chinaResearchPriceLabel: 'Status Akses Research Paper:',
         chinaResearchPriceNote:
           'Termasuk laporan PDF lengkap 58 halaman, slide presentasi eksekutif (24 slide), dan dataset mentah model finansial Excel (.xlsx).',
-        chinaResearchCtaPrimary: 'Buka Artikel & Akses Research Paper',
-        chinaResearchCtaLocked: 'Buka Akses Paper (Rp 1.490.000 / $99)',
+        chinaResearchCtaPrimary: 'Buka Artikel & Ringkasan Riset',
+        chinaResearchCtaLocked: 'Segera Hadir · Akses Research Paper',
         chinaResearchOtherTitle: 'Kertas Riset & Makro Kebijakan Lainnya Mengenai Tiongkok',
         streamEyebrow: 'PUBLIKASI & ARTIKEL TERBARU',
         streamTitle: 'Eksplorasi Wawasan & Analisis Koridor.',
@@ -587,12 +598,12 @@ export default function Article({ insights = [], pageContent = null }) {
         chinaResearchSubtitle:
           'Comprehensive empirical studies by 8 Vice based on operational audits of 120+ manufacturing corporations, 40% TKDN compliance matrices, and bilateral industrial estate cost models.',
         chinaResearchBadge: 'EXCLUSIVE RESEARCH REPORT · 2026',
-        chinaResearchLockedPill: '🔒 LOCKED DOCUMENT · PAYWALL PROTECTED',
-        chinaResearchPriceLabel: 'Full Executive License Price:',
+        chinaResearchLockedPill: '🔒 COMING SOON · IN DEVELOPMENT',
+        chinaResearchPriceLabel: 'Research Paper Access Status:',
         chinaResearchPriceNote:
           'Includes unabridged 58-page PDF report, executive 24-slide presentation deck, and raw financial model spreadsheets (.xlsx).',
-        chinaResearchCtaPrimary: 'Read Article & Access Research Paper',
-        chinaResearchCtaLocked: 'Unlock Paper ($99 / Rp 1.49M)',
+        chinaResearchCtaPrimary: 'Read Article & Executive Summary',
+        chinaResearchCtaLocked: 'Coming Soon · Request Paper Access',
         chinaResearchOtherTitle: 'Other Strategic China Research & Policy Papers',
         streamEyebrow: 'FEATURED PERSPECTIVES & ARTICLES',
         streamTitle: 'Latest Briefings & Market Perspectives.',
@@ -1100,15 +1111,9 @@ export default function Article({ insights = [], pageContent = null }) {
                       </div>
 
                       <h3 className="ins-research-flagship__title">
-                        {flagshipPaper.scalevUrl ? (
-                          <a href={flagshipPaper.scalevUrl} target="_blank" rel="noopener noreferrer">
-                            {flagshipPaper.title}
-                          </a>
-                        ) : (
-                          <Link href={`/insights/${flagshipPaper.slug}`}>
-                            {flagshipPaper.title}
-                          </Link>
-                        )}
+                        <Link href={`/insights/${flagshipPaper.slug}`}>
+                          {flagshipPaper.title}
+                        </Link>
                       </h3>
 
                       <p className="ins-research-flagship__excerpt">
@@ -1125,37 +1130,21 @@ export default function Article({ insights = [], pageContent = null }) {
                         ))}
                       </div>
 
-                      {/* Pricing & Deliverables Callout Box */}
+                      {/* Deliverables & Under-Development Status (Prices Hidden) */}
                       <div className="ins-research-pricing-callout">
                         <div className="ins-research-pricing-head">
                           <div>
                             <div className="ins-research-pricing-sub">
-                              {copy.chinaResearchPriceLabel}
+                              {isCn ? '访问状态：' : isId ? 'Status Akses:' : 'Access Status:'}
                             </div>
                             <div className="ins-research-price-val">
-                              {flagshipPaper.originalPriceIdrFormatted && (
-                                <span className="ins-research-price-strike">
-                                  {flagshipPaper.originalPriceIdrFormatted}
-                                </span>
-                              )}
-                              {flagshipPaper.priceIdrFormatted ? (
-                                <span className="ins-research-price-amount">
-                                  {flagshipPaper.priceIdrFormatted}
-                                </span>
-                              ) : (
-                                <span className="ins-research-price-amount">
-                                  {isCn ? '付费解锁获取' : isId ? 'Akses Berbayar Scalev' : 'Premium Scalev Access'}
-                                </span>
-                              )}
-                              {flagshipPaper.priceUsd && (
-                                <span className="ins-research-price-usd">
-                                  ({flagshipPaper.priceUsd})
-                                </span>
-                              )}
+                              <span className="ins-research-price-amount" style={{ fontSize: '18px' }}>
+                                {isCn ? '即将上线 · 付费访问系统开发中' : isId ? 'Akan Segera Hadir · Dalam Pengembangan' : 'Coming Soon · Under Development'}
+                              </span>
                             </div>
                           </div>
                           <span className="ins-research-locked-pill">
-                            🔒 {isCn ? 'Scalev 直连授权' : isId ? 'Checkout Langsung Scalev' : 'Direct Scalev Access'}
+                            🔒 {isCn ? '敬请期待' : isId ? 'Segera Hadir' : 'Coming Soon'}
                           </span>
                         </div>
 
@@ -1172,36 +1161,19 @@ export default function Article({ insights = [], pageContent = null }) {
                         )}
                       </div>
 
-                      {/* Action CTAs — Direct Link to Scalev */}
+                      {/* Action CTAs — Opens Coming Soon Modal */}
                       <div className="ins-research-flagship__actions">
-                        {flagshipPaper.scalevUrl ? (
-                          <a
-                            href={flagshipPaper.scalevUrl}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            className="ins-research-btn ins-research-btn--primary"
-                          >
-                            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5">
-                              <rect x="3" y="11" width="18" height="11" rx="2" ry="2" />
-                              <path d="M7 11V7a5 5 0 0 1 10 0v4" />
-                            </svg>
-                            <span>{flagshipPaper.ctaLabel}</span>
-                            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5">
-                              <path d="M7 17L17 7M7 7h10v10" />
-                            </svg>
-                          </a>
-                        ) : (
-                          <Link
-                            href={`/insights/${flagshipPaper.slug}`}
-                            className="ins-research-btn ins-research-btn--primary"
-                          >
-                            <span>{copy.chinaResearchCtaPrimary}</span>
-                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5">
-                              <line x1="5" y1="12" x2="19" y2="12" />
-                              <polyline points="12 5 19 12 12 19" />
-                            </svg>
-                          </Link>
-                        )}
+                        <button
+                          type="button"
+                          onClick={() => setComingSoonPaper(flagshipPaper)}
+                          className="ins-research-btn ins-research-btn--primary"
+                        >
+                          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5">
+                            <rect x="3" y="11" width="18" height="11" rx="2" ry="2" />
+                            <path d="M7 11V7a5 5 0 0 1 10 0v4" />
+                          </svg>
+                          <span>{flagshipPaper.ctaLabel}</span>
+                        </button>
 
                         <Link
                           href={`/insights/${flagshipPaper.slug}`}
@@ -1233,15 +1205,9 @@ export default function Article({ insights = [], pageContent = null }) {
                               <span className="ins-research-mini-locked">🔒 {paper.pagesCount}p</span>
                             </div>
                             <h4 className="ins-research-secondary-card__title">
-                              {paper.scalevUrl ? (
-                                <a href={paper.scalevUrl} target="_blank" rel="noopener noreferrer">
-                                  {paper.title}
-                                </a>
-                              ) : (
-                                <Link href={`/insights/${paper.slug}`}>
-                                  {paper.title}
-                                </Link>
-                              )}
+                              <Link href={`/insights/${paper.slug}`}>
+                                {paper.title}
+                              </Link>
                             </h4>
                             <p className="ins-research-secondary-card__desc">
                               {paper.subtitle}
@@ -1249,32 +1215,18 @@ export default function Article({ insights = [], pageContent = null }) {
                           </div>
                           <div className="ins-research-secondary-card__foot">
                             <div className="ins-research-secondary-card__price-wrap">
-                              {paper.originalPriceIdrFormatted && (
-                                <span className="ins-research-price-strike ins-research-price-strike--sm">
-                                  {paper.originalPriceIdrFormatted}
-                                </span>
-                              )}
-                              <span className="ins-research-secondary-card__price">
-                                {paper.priceIdrFormatted || paper.priceUsd || (isId ? 'Akses Scalev' : 'Scalev Access')}
+                              <span className="ins-research-secondary-card__price" style={{ fontSize: '13px', color: 'rgba(255,255,255,0.68)' }}>
+                                {isCn ? '即将上线 · 敬请期待' : isId ? 'Segera Hadir · Dalam Pengembangan' : 'Coming Soon · In Development'}
                               </span>
                             </div>
-                            {paper.scalevUrl ? (
-                              <a
-                                href={paper.scalevUrl}
-                                target="_blank"
-                                rel="noopener noreferrer"
-                                className="ins-research-secondary-card__link"
-                              >
-                                {paper.ctaLabel} ↗
-                              </a>
-                            ) : (
-                              <Link
-                                href={`/insights/${paper.slug}`}
-                                className="ins-research-secondary-card__link"
-                              >
-                                {isCn ? '查看详情 →' : isId ? 'Buka Paper →' : 'View Paper →'}
-                              </Link>
-                            )}
+                            <button
+                              type="button"
+                              onClick={() => setComingSoonPaper(paper)}
+                              className="ins-research-secondary-card__link"
+                              style={{ background: 'transparent', border: 'none', padding: 0, cursor: 'pointer' }}
+                            >
+                              {isCn ? '查看详情 →' : isId ? 'Akses Riset →' : 'Access Paper →'}
+                            </button>
                           </div>
                         </div>
                       ))}
@@ -1569,9 +1521,95 @@ export default function Article({ insights = [], pageContent = null }) {
         </section>
 
         {/* ================================================================
-            PARTNERSHIP REGISTRATION MODAL (Triggered from Hero CTA)
+            COMING SOON MODAL FOR PAID RESEARCH PAPERS (Portal to document.body)
             ================================================================ */}
-        {isPartnerModalOpen && (
+        {comingSoonPaper && typeof document !== 'undefined' && createPortal(
+          <div className="ins-modal-backdrop" onClick={() => setComingSoonPaper(null)}>
+            <div
+              className="ins-modal-dialog ins-coming-soon-dialog"
+              style={{ maxWidth: '500px' }}
+              onClick={(e) => e.stopPropagation()}
+              role="dialog"
+              aria-modal="true"
+              aria-label={isCn ? '研究报告功能即将上线' : isId ? 'Fitur Research Paper Akan Segera Hadir' : 'Paid Research Paper Coming Soon'}
+            >
+              <div className="ins-modal-header">
+                <div>
+                  <span className="ins-eyebrow-pill" style={{ marginBottom: '6px' }}>
+                    <span className="ins-eyebrow-dot" />
+                    {isCn ? '即将上线 · 功能开发中' : isId ? 'SEGERA HADIR · DALAM PENGEMBANGAN' : 'COMING SOON · UNDER DEVELOPMENT'}
+                  </span>
+                  <h3>
+                    {isCn ? '付费研究报告即将推出' : isId ? 'Akan Segera Hadir' : 'Coming Soon'}
+                  </h3>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setComingSoonPaper(null)}
+                  className="ins-modal-close"
+                  aria-label="Close"
+                >
+                  ×
+                </button>
+              </div>
+              <div className="ins-modal-body" style={{ textAlign: 'center', paddingTop: '24px' }}>
+                <div
+                  style={{
+                    width: '56px',
+                    height: '56px',
+                    borderRadius: '50%',
+                    background: 'rgba(230, 57, 70, 0.14)',
+                    border: '1px solid rgba(230, 57, 70, 0.45)',
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    margin: '0 auto 16px'
+                  }}
+                >
+                  <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#E63946" strokeWidth="2.2">
+                    <circle cx="12" cy="12" r="10" />
+                    <polyline points="12 6 12 12 16 14" />
+                  </svg>
+                </div>
+                {comingSoonPaper.title && (
+                  <p style={{ fontSize: '15px', fontWeight: 700, color: '#ffffff', margin: '0 0 10px' }}>
+                    {comingSoonPaper.title}
+                  </p>
+                )}
+                <p className="ins-modal-sub" style={{ marginBottom: '24px' }}>
+                  {isCn
+                    ? '付费深度研究报告与在线购买通道目前正处于最后开发与系统联调阶段，即将正式上线开放订阅，敬请期待。'
+                    : isId
+                    ? 'Fitur pembelian dan akses penuh research paper berbayar saat ini masih dalam tahap pengembangan dan akan segera hadir. Terima kasih atas ketertarikan Anda.'
+                    : 'Paid research paper purchasing and full digital access is currently under active development and will be launching soon. Thank you for your patience.'}
+                </p>
+                <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
+                  <button
+                    type="button"
+                    onClick={() => setComingSoonPaper(null)}
+                    className="ins-research-btn ins-research-btn--primary"
+                    style={{ width: '100%', justifyContent: 'center' }}
+                  >
+                    {isCn ? '我知道了' : isId ? 'Mengerti, Tutup' : 'Got It'}
+                  </button>
+                  <Link
+                    href={`/contact?service=research-paper&paper=${comingSoonPaper.slug || ''}`}
+                    onClick={() => setComingSoonPaper(null)}
+                    style={{ fontSize: '13px', color: 'rgba(255,255,255,0.68)', textDecoration: 'none', padding: '6px' }}
+                  >
+                    {isCn ? '或联系我们登记早期获取意向 →' : isId ? 'Atau hubungi tim kami untuk informasi awal →' : 'Or contact our desk for early access inquiries →'}
+                  </Link>
+                </div>
+              </div>
+            </div>
+          </div>,
+          document.body
+        )}
+
+        {/* ================================================================
+            PARTNERSHIP REGISTRATION MODAL (Rendered via Portal to document.body)
+            ================================================================ */}
+        {isPartnerModalOpen && typeof document !== 'undefined' && createPortal(
           <div className="ins-modal-backdrop" onClick={() => setIsPartnerModalOpen(false)}>
             <div
               className="ins-modal-dialog"
@@ -1602,7 +1640,8 @@ export default function Article({ insights = [], pageContent = null }) {
                 {renderPartnerForm(true)}
               </div>
             </div>
-          </div>
+          </div>,
+          document.body
         )}
       </div>
 
@@ -3075,7 +3114,7 @@ export default function Article({ insights = [], pageContent = null }) {
         .ins-modal-backdrop {
           position: fixed;
           inset: 0;
-          z-index: 9999;
+          z-index: 99999;
           background: rgba(4, 6, 10, 0.82);
           backdrop-filter: blur(10px);
           display: flex;

@@ -410,7 +410,7 @@ export default function Footer() {
       {/* ========================================================================= */}
       {/* LEGAL DIALOG MODAL (PRIVACY & TERMS OF ENGAGEMENT)                       */}
       {/* ========================================================================= */}
-      {activeLegalModal && (
+      {activeLegalModal && typeof document !== 'undefined' && createPortal(
         <div
           role="dialog"
           aria-modal="true"
@@ -683,7 +683,8 @@ export default function Footer() {
               </button>
             </div>
           </div>
-        </div>
+        </div>,
+        document.body
       )}
 
       <Suspense fallback={null}>
