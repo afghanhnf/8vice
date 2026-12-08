@@ -31,6 +31,7 @@ Thumbs.db
 /legacy_html
 /dist
 /images
+/.codebase-memory
 patch_*.php
 update_*.php
 update_*.py

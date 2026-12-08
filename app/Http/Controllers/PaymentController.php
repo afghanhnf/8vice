@@ -1,0 +1,189 @@
+<?php
+
+namespace App\Http\Controllers;
+
+use App\Models\Insight;
+use App\Models\PaperDownload;
+use App\Models\PaperOrder;
+use App\Services\SumoPodService;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Facades\Validator;
+use Illuminate\Support\Str;
+use Inertia\Inertia;
+use RuntimeException;
+
+class PaymentController extends Controller
+{
+    public function __construct(protected SumoPodService $sumopod)
+    {
+    }
+
+    /**
+     * Create a pending order and a SumoPod payment link for a research paper.
+     */
+    public function checkout(Request $request, string $slug)
+    {
+        $validator = Validator::make($request->all(), [
+            'buyer_name' => ['required', 'string', 'max:120'],
+            'buyer_email' => ['nullable', 'email', 'max:190'],
+            'buyer_whatsapp' => ['nullable', 'string', 'max:30'],
+        ]);
+
+        if ($validator->fails()) {
+            return response()->json(['message' => $validator->errors()->first()], 422);
+        }
+
+        /** @var Insight|null $paper */
+        $paper = Insight::published()
+            ->bySlug($slug)
+            ->where('is_research_paper', true)
+            ->first();
+
+        if (!$paper) {
+            return response()->json(['message' => 'Research paper not found.'], 404);
+        }
+
+        $amount = (int) ($paper->paper_price_idr ?? 0);
+        if ($amount <= 0) {
+            return response()->json([
+                'message' => 'Pricing for this research paper has not been configured yet.',
+            ], 422);
+        }
+
+        $order = PaperOrder::create([
+            'order_id' => $this->generateOrderId(),
+            'insight_id' => $paper->id,
+            'amount' => $amount,
+            'currency' => 'IDR',
+            'status' => 'pending',
+            'buyer_name' => $validator->validated()['buyer_name'],
+            'buyer_email' => $validator->validated()['buyer_email'] ?? null,
+            'buyer_whatsapp' => $validator->validated()['buyer_whatsapp'] ?? null,
+            'access_token' => Str::random(64),
+        ]);
+
+        try {
+            $payment = $this->sumopod->createPayment($order);
+        } catch (RuntimeException $e) {
+            $order->update(['status' => 'failed']);
+            return response()->json([
+                'message' => $e->getMessage() ?: 'Unable to reach the payment gateway. Please try again.',
+            ], 502);
+        } catch (\Throwable $e) {
+            \Illuminate\Support\Facades\Log::error('Checkout failed', [
+                'order_id' => $order->order_id,
+                'error' => $e->getMessage(),
+            ]);
+            $order->update(['status' => 'failed']);
+            return response()->json(['message' => 'Unable to reach the payment gateway. Please try again.'], 502);
+        }
+
+        if (empty($payment['payment_link_url'])) {
+            $order->update(['status' => 'failed', 'raw_payload' => $payment]);
+            return response()->json(['message' => 'Payment gateway did not return a checkout link.'], 502);
+        }
+
+        $order->update([
+            'payment_id' => $payment['payment_id'] ?? null,
+            'payment_link_url' => $payment['payment_link_url'],
+            'fee' => $payment['fee'] ?? null,
+            'net_amount' => $payment['net_amount'] ?? null,
+            'expires_at' => $payment['expires_at'] ?? null,
+            'raw_payload' => $payment,
+        ]);
+
+        return response()->json([
+            'payment_link_url' => $payment['payment_link_url'],
+            'order_id' => $order->order_id,
+        ]);
+    }
+
+    /**
+     * Return page shown after the payment provider redirects the buyer back.
+     */
+    public function success(Request $request, ?string $order = null)
+    {
+        $orderId = $order ?? $request->query('order');
+
+        if (!$orderId) {
+            return Inertia::render('PaymentSuccess', ['order' => null]);
+        }
+
+        $paperOrder = PaperOrder::with('insight')->where('order_id', $orderId)->firstOrFail();
+
+        return Inertia::render('PaymentSuccess', [
+            'order' => $this->orderPayload($paperOrder),
+        ]);
+    }
+
+    public function cancel(string $order)
+    {
+        $paperOrder = PaperOrder::with('insight')->where('order_id', $order)->first();
+
+        return Inertia::render('PaymentCancel', [
+            'order' => $paperOrder ? $this->orderPayload($paperOrder) : null,
+        ]);
+    }
+
+    /**
+     * Serve the purchased PDF, gated by a paid order.
+     */
+    public function download(Request $request, string $order)
+    {
+        /** @var PaperOrder $paperOrder */
+        $paperOrder = PaperOrder::with('insight')->where('order_id', $order)->firstOrFail();
+
+        abort_unless($paperOrder->isPaid(), 403, 'Payment has not been completed.');
+
+        $token = (string) $request->query('token', '');
+        abort_if(
+            empty($paperOrder->access_token)
+                || !hash_equals((string) $paperOrder->access_token, $token),
+            403,
+            'Invalid download token.'
+        );
+
+        $path = $paperOrder->insight?->paper_file_path;
+        abort_unless($path && Storage::disk('local')->exists($path), 404, 'Paper file is not available.');
+
+        PaperDownload::create([
+            'paper_order_id' => $paperOrder->id,
+            'ip_address' => $request->ip(),
+            'user_agent' => Str::limit((string) $request->userAgent(), 480),
+        ]);
+
+        $slug = Str::slug((string) ($paperOrder->insight?->slug ?: 'research-paper'));
+
+        return Storage::disk('local')->download($path, $slug . '.pdf', [
+            'Content-Type' => $paperOrder->insight?->paper_mime ?: 'application/pdf',
+        ]);
+    }
+
+    protected function orderPayload(PaperOrder $order): array
+    {
+        return [
+            'order_id' => $order->order_id,
+            'status' => $order->status,
+            'amount' => $order->amount,
+            'currency' => $order->currency,
+            'buyer_name' => $order->buyer_name,
+            'paid_at' => $order->paid_at?->toIso8601String(),
+            'insight_title' => $order->insight?->t,
+            'insight_slug' => $order->insight?->slug,
+            'has_file' => (bool) $order->insight?->paper_file_path,
+            'download_url' => $order->isPaid()
+                ? route('paper.download', ['order' => $order->order_id, 'token' => $order->access_token])
+                : null,
+        ];
+    }
+
+    protected function generateOrderId(): string
+    {
+        do {
+            $orderId = 'INV-' . now()->format('Ymd') . '-' . strtoupper(Str::random(8));
+        } while (PaperOrder::where('order_id', $orderId)->exists());
+
+        return $orderId;
+    }
+}

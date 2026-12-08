@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useRef, useMemo } from 'react';
 import { createPortal } from 'react-dom';
+import axios from 'axios';
 import SeoHead from '@/Components/SeoHead';
 import Link from '@/Components/LocalizedLink';
 import MainLayout from '@/Layouts/MainLayout';
@@ -36,10 +37,9 @@ export default function ArticleDetail({ insight, relatedInsights = [] }) {
   }, [insight, researchPaper, lang]);
   const [isPaperUnlocked, setIsPaperUnlocked] = useState(false);
   const [isCheckoutModalOpen, setIsCheckoutModalOpen] = useState(false);
-  const [selectedLicense, setSelectedLicense] = useState('individual'); // 'individual' | 'corporate'
-  const [selectedPaymentMethod, setSelectedPaymentMethod] = useState('qris'); // 'qris' | 'va' | 'card' | 'wechat' | 'invoice'
+  const [checkoutForm, setCheckoutForm] = useState({ buyer_name: '', buyer_email: '', buyer_whatsapp: '' });
   const [checkoutProcessing, setCheckoutProcessing] = useState(false);
-  const [checkoutSuccess, setCheckoutSuccess] = useState(false);
+  const [checkoutError, setCheckoutError] = useState('');
   const [readerActivePage, setReaderActivePage] = useState(1);
 
   /* Body scroll lock + Escape close for Lightbox & Checkout modals */
@@ -64,7 +64,42 @@ export default function ArticleDetail({ insight, relatedInsights = [] }) {
   }, [lightboxImg, isCheckoutModalOpen, checkoutProcessing]);
 
   const handlePaperRedirectOrCheckout = () => {
+    setCheckoutError('');
     setIsCheckoutModalOpen(true);
+  };
+
+  const checkoutInputStyle = {
+    width: '100%',
+    marginTop: '6px',
+    padding: '11px 13px',
+    borderRadius: '8px',
+    border: '1px solid rgba(255,255,255,0.16)',
+    background: 'rgba(255,255,255,0.05)',
+    color: '#fff',
+    fontSize: '14px',
+    outline: 'none',
+  };
+
+  const submitCheckout = async (e) => {
+    e.preventDefault();
+    if (checkoutProcessing || !normalizedPaper?.slug) return;
+    setCheckoutError('');
+    setCheckoutProcessing(true);
+    try {
+      const { data } = await axios.post(`/insights/${normalizedPaper.slug}/checkout`, checkoutForm);
+      if (data?.payment_link_url) {
+        window.location.href = data.payment_link_url;
+        return;
+      }
+      setCheckoutError(isCn ? '无法创建付款链接。' : isId ? 'Gagal membuat tautan pembayaran.' : 'Unable to create a payment link.');
+    } catch (err) {
+      const message =
+        err?.response?.data?.message ||
+        (isCn ? 'Terjadi kesalahan, silakan coba lagi.' : isId ? 'Terjadi kesalahan, silakan coba lagi.' : 'Something went wrong, please try again.');
+      setCheckoutError(message);
+    } finally {
+      setCheckoutProcessing(false);
+    }
   };
 
   const getLocalized = (val) => {
@@ -667,11 +702,11 @@ export default function ArticleDetail({ insight, relatedInsights = [] }) {
                                   {normalizedPaper.subtitle}
                                 </p>
 
-                                {/* Research Paper Deliverable Card (Prices Hidden — Coming Soon) */}
+                                {/* Research Paper Deliverable Card */}
                                 <div className="ad-paywall-tiers-grid" style={{ gridTemplateColumns: '1fr' }}>
                                   <div className="ad-paywall-tier-card is-selected">
                                     <div className="ad-tier-ribbon">
-                                      {isCn ? '即将上线 · 功能开发中' : isId ? 'SEGERA HADIR · DALAM PENGEMBANGAN' : 'COMING SOON · IN DEVELOPMENT'}
+                                      {isCn ? '安全结账 · 即时访问' : isId ? 'CHECKOUT AMAN · AKSES INSTAN' : 'SECURE CHECKOUT · INSTANT ACCESS'}
                                     </div>
                                     <div className="ad-tier-header">
                                       <div className="ad-tier-radio">
@@ -684,6 +719,19 @@ export default function ArticleDetail({ insight, relatedInsights = [] }) {
                                         <div className="ad-tier-scope">{normalizedPaper.fileFormat}</div>
                                       </div>
                                     </div>
+                                    {normalizedPaper.priceIdrFormatted && (
+                                      <div style={{ display: 'flex', alignItems: 'baseline', gap: '10px', marginTop: '12px' }}>
+                                        <span className="ad-checkout-price-val">{normalizedPaper.priceIdrFormatted}</span>
+                                        {normalizedPaper.originalPriceIdrFormatted && (
+                                          <span style={{ fontSize: '13px', color: 'rgba(255,255,255,0.45)', textDecoration: 'line-through' }}>
+                                            {normalizedPaper.originalPriceIdrFormatted}
+                                          </span>
+                                        )}
+                                        {normalizedPaper.priceUsd && (
+                                          <span style={{ fontSize: '12px', color: 'rgba(255,255,255,0.55)' }}>{normalizedPaper.priceUsd}</span>
+                                        )}
+                                      </div>
+                                    )}
                                     {normalizedPaper.includes.length > 0 && (
                                       <ul className="ad-tier-features" style={{ marginTop: '12px' }}>
                                         {normalizedPaper.includes.map((feat, fIdx) => (
@@ -694,17 +742,18 @@ export default function ArticleDetail({ insight, relatedInsights = [] }) {
                                   </div>
                                 </div>
 
-                                {/* Action Buttons — Opens Coming Soon Popup */}
+                                {/* Action Buttons — Opens SumoPod Checkout */}
                                 <div className="ad-paywall-actions">
                                   <button
                                     type="button"
                                     className="ad-paywall-btn ad-paywall-btn--primary"
                                     onClick={handlePaperRedirectOrCheckout}
+                                    disabled={!normalizedPaper.priceIdrFormatted}
                                   >
                                     <span>{normalizedPaper.ctaLabel}</span>
                                     <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5">
-                                      <circle cx="12" cy="12" r="10" />
-                                      <polyline points="12 6 12 12 16 14" />
+                                      <rect x="3" y="11" width="18" height="11" rx="2" ry="2" />
+                                      <path d="M7 11V7a5 5 0 0 1 10 0v4" />
                                     </svg>
                                   </button>
 
@@ -712,15 +761,15 @@ export default function ArticleDetail({ insight, relatedInsights = [] }) {
                                     href={`/contact?service=research-paper&paper=${normalizedPaper.slug}`}
                                     className="ad-paywall-btn ad-paywall-btn--secondary"
                                   >
-                                    <span>{isCn ? '提交企业早期合作意向 →' : isId ? 'Hubungi Tim untuk Informasi Awal →' : 'Request Early Access Info →'}</span>
+                                    <span>{isCn ? '需要发票或企业采购？联系我们 →' : isId ? 'Butuh Invoice atau Pembelian Korporat? Hubungi Kami →' : 'Need an Invoice or Corporate Purchase? Contact Us →'}</span>
                                   </Link>
                                 </div>
 
                                 {/* Status Footer */}
                                 <div className="ad-paywall-trust">
-                                  <span>🛠️ {isCn ? '系统开发阶段' : isId ? 'Sedang Dalam Pengembangan' : 'Under Active Development'}</span>
+                                  <span>🔒 {isCn ? '通过 SumoPod 安全支付' : isId ? 'Pembayaran Aman via SumoPod' : 'Secure Payment via SumoPod'}</span>
                                   <span>·</span>
-                                  <span>⏳ {isCn ? '即将推出' : isId ? 'Akan Segera Hadir' : 'Coming Soon'}</span>
+                                  <span>⚡ {isCn ? '付款后即可下载' : isId ? 'Unduh Langsung Setelah Bayar' : 'Instant Download After Payment'}</span>
                                 </div>
                               </div>
                             </div>
@@ -1049,82 +1098,100 @@ export default function ArticleDetail({ insight, relatedInsights = [] }) {
         )}
 
         {/* ================================================================
-            COMING SOON MODAL FOR PAID RESEARCH PAPERS (#ad-coming-soon-modal)
+            CHECKOUT MODAL FOR PAID RESEARCH PAPERS (SumoPod)
             ================================================================ */}
         {isCheckoutModalOpen && normalizedPaper && typeof document !== 'undefined' && createPortal(
-          <div className="ad-checkout-overlay" role="dialog" aria-modal="true" onClick={() => setIsCheckoutModalOpen(false)}>
-            <div className="ad-checkout-modal" style={{ maxWidth: '500px' }} onClick={(e) => e.stopPropagation()}>
+          <div className="ad-checkout-overlay" role="dialog" aria-modal="true" onClick={() => !checkoutProcessing && setIsCheckoutModalOpen(false)}>
+            <div className="ad-checkout-modal" style={{ maxWidth: '520px' }} onClick={(e) => e.stopPropagation()}>
               <div className="ad-checkout-modal__header">
-                <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-                  <span className="ad-checkout-badge">
-                    {isCn ? '即将上线 · 功能开发中' : isId ? 'SEGERA HADIR · DALAM PENGEMBANGAN' : 'COMING SOON · UNDER DEVELOPMENT'}
-                  </span>
-                </div>
+                <span className="ad-checkout-badge">
+                  {isCn ? '安全结账 · SUMOPOD' : isId ? 'CHECKOUT AMAN · SUMOPOD' : 'SECURE CHECKOUT · SUMOPOD'}
+                </span>
                 <button
                   type="button"
                   className="ad-checkout-modal__close"
                   onClick={() => setIsCheckoutModalOpen(false)}
+                  disabled={checkoutProcessing}
                   aria-label="Close"
                 >
                   ×
                 </button>
               </div>
 
-              <div className="ad-checkout-modal__body ad-checkout-success-body" style={{ padding: '32px 26px' }}>
-                <div
-                  style={{
-                    width: '60px',
-                    height: '60px',
-                    borderRadius: '50%',
-                    background: 'rgba(230, 57, 70, 0.14)',
-                    border: '1px solid rgba(230, 57, 70, 0.45)',
-                    color: '#E63946',
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                    margin: '0 auto 18px'
-                  }}
-                >
-                  <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2">
-                    <circle cx="12" cy="12" r="10" />
-                    <polyline points="12 6 12 12 16 14" />
-                  </svg>
+              <form className="ad-checkout-modal__body" style={{ padding: '26px' }} onSubmit={submitCheckout}>
+                <div className="ad-checkout-product-summary">
+                  <div className="ad-checkout-product-title">{normalizedPaper.title}</div>
+                  <div className="ad-checkout-product-meta">{normalizedPaper.fileFormat}</div>
                 </div>
 
-                <h3 className="ad-checkout-success-title" style={{ marginBottom: '10px' }}>
-                  {isCn ? '付费研究报告功能即将上线' : isId ? 'Akan Segera Hadir' : 'Coming Soon'}
-                </h3>
+                <div className="ad-checkout-summary-box" style={{ marginTop: '14px' }}>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline' }}>
+                    <span>{isCn ? '应付总额' : isId ? 'Total Pembayaran' : 'Total Due'}</span>
+                    <span className="ad-checkout-price-val">{normalizedPaper.priceIdrFormatted}</span>
+                  </div>
+                  {normalizedPaper.originalPriceIdrFormatted && (
+                    <div style={{ fontSize: '12px', color: 'rgba(255,255,255,0.5)', textDecoration: 'line-through' }}>
+                      {normalizedPaper.originalPriceIdrFormatted}
+                    </div>
+                  )}
+                </div>
 
-                <p style={{ fontSize: '14.5px', fontWeight: 700, color: '#ffffff', margin: '0 0 10px' }}>
-                  {normalizedPaper.title}
-                </p>
+                <div className="ad-checkout-step" style={{ marginTop: '18px' }}>
+                  <label className="ad-checkout-label">{isCn ? '姓名' : isId ? 'Nama Lengkap' : 'Full Name'} *</label>
+                  <input
+                    type="text"
+                    required
+                    value={checkoutForm.buyer_name}
+                    onChange={(e) => setCheckoutForm((f) => ({ ...f, buyer_name: e.target.value }))}
+                    style={checkoutInputStyle}
+                    placeholder={isCn ? '您的姓名' : isId ? 'Nama Anda' : 'Your name'}
+                  />
+                </div>
 
-                <p className="ad-checkout-success-desc" style={{ marginBottom: '26px' }}>
-                  {isCn
-                    ? '付费深度研究报告与在线购买解锁功能目前仍在开发中，即将正式上线。感谢您的关注，敬请期待。'
-                    : isId
-                    ? 'Fitur pembelian dan akses penuh research paper berbayar saat ini masih dalam tahap pengembangan dan akan segera hadir. Terima kasih atas perhatian Anda.'
-                    : 'Paid research paper purchasing and full access unlock is currently under development and will launch soon. Thank you for your interest.'}
-                </p>
+                <div className="ad-checkout-step" style={{ marginTop: '12px' }}>
+                  <label className="ad-checkout-label">Email</label>
+                  <input
+                    type="email"
+                    value={checkoutForm.buyer_email}
+                    onChange={(e) => setCheckoutForm((f) => ({ ...f, buyer_email: e.target.value }))}
+                    style={checkoutInputStyle}
+                    placeholder="you@company.com"
+                  />
+                </div>
 
-                <div className="ad-checkout-actions">
-                  <button
-                    type="button"
-                    className="ad-checkout-confirm-btn"
-                    onClick={() => setIsCheckoutModalOpen(false)}
-                  >
-                    {isCn ? '我知道了' : isId ? 'Mengerti, Tutup' : 'Got It'}
+                <div className="ad-checkout-step" style={{ marginTop: '12px' }}>
+                  <label className="ad-checkout-label">WhatsApp</label>
+                  <input
+                    type="tel"
+                    value={checkoutForm.buyer_whatsapp}
+                    onChange={(e) => setCheckoutForm((f) => ({ ...f, buyer_whatsapp: e.target.value }))}
+                    style={checkoutInputStyle}
+                    placeholder="+62..."
+                  />
+                </div>
+
+                {checkoutError && (
+                  <p style={{ color: '#F87171', fontSize: '13px', margin: '14px 0 0' }}>{checkoutError}</p>
+                )}
+
+                <div className="ad-checkout-actions" style={{ marginTop: '20px' }}>
+                  <button type="submit" className="ad-checkout-confirm-btn" disabled={checkoutProcessing}>
+                    {checkoutProcessing
+                      ? (isCn ? '处理中…' : isId ? 'Memproses…' : 'Processing…')
+                      : (isCn ? '前往付款 →' : isId ? 'Lanjut ke Pembayaran →' : 'Proceed to Payment →')}
                   </button>
 
-                  <Link
-                    href={`/contact?service=research-paper&paper=${normalizedPaper.slug}`}
+                  <button
+                    type="button"
                     className="ad-checkout-contact-link"
+                    style={{ background: 'none', border: 'none', cursor: 'pointer' }}
                     onClick={() => setIsCheckoutModalOpen(false)}
+                    disabled={checkoutProcessing}
                   >
-                    {isCn ? '或联系我们登记早期获取意向 →' : isId ? 'Atau hubungi tim kami untuk informasi awal →' : 'Or contact our team for early access inquiries →'}
-                  </Link>
+                    {isCn ? '取消' : isId ? 'Batal' : 'Cancel'}
+                  </button>
                 </div>
-              </div>
+              </form>
             </div>
           </div>,
           document.body

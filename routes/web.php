@@ -10,6 +10,8 @@ use App\Http\Controllers\SearchController;
 use App\Http\Controllers\FormController;
 use App\Http\Controllers\SitemapController;
 use App\Http\Controllers\AgenticController;
+use App\Http\Controllers\PaymentController;
+use App\Http\Controllers\PaymentWebhookController;
 
 // Dynamic Multilingual Sitemaps, Robots.txt & LLMs Agent Discovery
 Route::get('/sitemap.xml', [SitemapController::class, 'index']);
@@ -262,6 +264,27 @@ Route::prefix('cn')->middleware('setLocale:cn')->group($pageRoutes);
 Route::get('/dashboard', function () {
     return Inertia::render('Dashboard');
 })->middleware(['auth', 'verified'])->name('dashboard');
+
+/*
+|--------------------------------------------------------------------------
+| Research Paper Checkout & SumoPod Payment Gateway
+|--------------------------------------------------------------------------
+*/
+
+// Server-to-server webhook (CSRF-exempt via bootstrap/app.php).
+Route::post('/webhooks/sumopod', [PaymentWebhookController::class, 'handle']);
+
+// Buyer return pages after the payment provider redirect.
+Route::get('/payment/success', [PaymentController::class, 'success'])->name('payment.success');
+Route::get('/payment/success/{order?}', [PaymentController::class, 'success']);
+Route::get('/payment/cancel/{order?}', [PaymentController::class, 'cancel'])->name('payment.cancel');
+
+// Create a SumoPod checkout link for a research paper.
+Route::post('/insights/{slug}/checkout', [PaymentController::class, 'checkout'])
+    ->middleware('throttle:10,1');
+
+// Gated PDF download for a paid order.
+Route::get('/paper/download/{order}', [PaymentController::class, 'download'])->name('paper.download');
 
 Route::middleware('auth')->group(function () {
     Route::get('/profile', [ProfileController::class, 'edit'])->name('profile.edit');

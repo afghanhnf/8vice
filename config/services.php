@@ -35,4 +35,15 @@ return [
         ],
     ],
 
+    'sumopod' => [
+        'base_url' => env('SUMOPOD_BASE_URL', 'https://api-pay.sumopod.com'),
+        'api_key' => env('SUMOPOD_API_KEY'),
+        'webhook_token' => env('SUMOPOD_WEBHOOK_TOKEN'),
+        'webhook_secret' => env('SUMOPOD_WEBHOOK_SECRET'),
+        // Max age (seconds) of a signed webhook delivery before it is rejected as a replay.
+        'webhook_tolerance' => env('SUMOPOD_WEBHOOK_TOLERANCE', 600),
+        // Public base URL where buyers are redirected after payment (SumoPod rejects localhost).
+        'return_base_url' => env('SUMOPOD_RETURN_BASE_URL', env('APP_URL')),
+    ],
+
 ];

@@ -21,6 +21,11 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->alias([
             'setLocale' => \App\Http\Middleware\SetLocale::class,
         ]);
+
+        // SumoPod posts webhooks server-to-server; it cannot supply a CSRF token.
+        $middleware->validateCsrfTokens(except: [
+            'webhooks/sumopod',
+        ]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {
         $exceptions->shouldRenderJsonWhen(

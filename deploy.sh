@@ -21,6 +21,56 @@ for arg in "$@"; do
   esac
 done
 
+# ── Required secrets (never committed; must exist in the server's .env) ──
+# Missing optional ones only warn. Payment keys that are present but malformed abort.
+env_value() {
+  grep -E "^$1=" .env 2>/dev/null | tail -1 | cut -d= -f2- || true
+}
+
+require_env() {
+  local key="$1" label="$2" value
+  value="$(env_value "$key")"
+  if [ -z "$value" ]; then
+    echo "ERROR: $key is not set in .env ($label)." >&2
+    return 1
+  fi
+  return 0
+}
+
+MISSING_ENV=0
+require_env SUMOPOD_API_KEY 'SumoPod gateway API key' || MISSING_ENV=1
+SUMOPOD_WEBHOOK_TOKEN_VALUE="$(env_value SUMOPOD_WEBHOOK_TOKEN)"
+SUMOPOD_WEBHOOK_SECRET_VALUE="$(env_value SUMOPOD_WEBHOOK_SECRET)"
+
+if [ -z "$SUMOPOD_WEBHOOK_TOKEN_VALUE" ]; then
+  echo "    Warning: SUMOPOD_WEBHOOK_TOKEN not set."
+fi
+if [ -z "$SUMOPOD_WEBHOOK_SECRET_VALUE" ]; then
+  echo "    Warning: SUMOPOD_WEBHOOK_SECRET not set."
+fi
+
+if [ "$MISSING_ENV" = "1" ]; then
+  echo "ERROR: Cannot deploy without the required secrets above."
+  exit 1
+fi
+
+# At least one webhook credential must be configured, otherwise every webhook is rejected.
+if [ -z "$SUMOPOD_WEBHOOK_TOKEN_VALUE" ] && [ -z "$SUMOPOD_WEBHOOK_SECRET_VALUE" ]; then
+  echo "ERROR: Set SUMOPOD_WEBHOOK_SECRET (preferred) or SUMOPOD_WEBHOOK_TOKEN in .env."
+  echo "       Without one of them the payment webhook rejects all deliveries."
+  exit 1
+fi
+
+# APP_URL must be a public URL: SumoPod rejects localhost return URLs.
+APP_URL_VALUE="$(env_value APP_URL | tr -d '\"')"
+case "$APP_URL_VALUE" in
+  ""|http://localhost*|https://localhost*|*127.0.0.1*)
+    echo "ERROR: APP_URL must be the public site URL (got: '${APP_URL_VALUE:-unset}')."
+    echo "       SumoPod rejects localhost return URLs, so buyers would never be redirected back."
+    exit 1
+    ;;
+esac
+
 echo "==> [1/7] Detecting PHP CLI (>= 8.3)..."
 PHP_BIN=""
 for candidate in \
@@ -96,8 +146,7 @@ if [ "$RUN_SEED" = true ]; then
   echo "==> Running full DatabaseSeeder (--seed)..."
   "$PHP_BIN" artisan db:seed --force
 else
-  echo "==> Syncing footer_description, PageSeo OG image, analytics/GSC & James He profile safely..."
-  "$PHP_BIN" <<'PHP'
+  echo "==> Syncing footer_description, PageSeo OG image, analytics/GSC & James He profile safely..."  "$PHP_BIN" <<'PHP'
 <?php
 require __DIR__ . '/vendor/autoload.php';
 $app = require __DIR__ . '/bootstrap/app.php';
@@ -183,11 +232,19 @@ foreach ($profiles as $idx => $seedProfile) {
         ]);
     }
 }
+
+// Research papers: ensure a private PDF + a valid SumoPod price exist,
+// without overwriting admin-uploaded files or custom prices.
+\Illuminate\Support\Facades\Artisan::call('db:seed', [
+    '--class' => \Database\Seeders\ResearchPaperSeeder::class,
+    '--force' => true,
+]);
+echo \Illuminate\Support\Facades\Artisan::output();
 PHP
 fi
 
 echo "==> [6/7] Ensuring storage directories, permissions & symlinks..."
-mkdir -p storage/framework/{sessions,views,cache} storage/logs bootstrap/cache storage/app/public
+mkdir -p storage/framework/{sessions,views,cache} storage/logs bootstrap/cache storage/app/public storage/app/private/research-papers
 chmod -R 775 storage bootstrap/cache
 if [ -L public/storage ] && [ ! -e public/storage ]; then
   rm -f public/storage

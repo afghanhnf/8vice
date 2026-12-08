@@ -135,12 +135,16 @@ class HandleInertiaRequests extends Middleware
         if (empty($footerInsights)) {
             $footerInsights = collect(\App\Helpers\SeedData::getInsights())
                 ->take(5)
-                ->map(fn ($item) => [
-                    'slug' => $item->slug ?? ($item['slug'] ?? ''),
-                    't' => $item->t ?? ($item['t'] ?? ''),
-                    't_i18n' => $item->t_i18n ?? ($item['t_i18n'] ?? null),
-                    'cat' => $item->cat ?? ($item['cat'] ?? ''),
-                ])
+                ->map(function ($item) {
+                    $get = fn ($key) => is_object($item) ? ($item->{$key} ?? null) : (is_array($item) ? ($item[$key] ?? null) : null);
+
+                    return [
+                        'slug' => $get('slug') ?? '',
+                        't' => $get('t') ?? '',
+                        't_i18n' => $get('t_i18n'),
+                        'cat' => $get('cat') ?? '',
+                    ];
+                })
                 ->values()
                 ->all();
         }

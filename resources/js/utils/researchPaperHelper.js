@@ -75,19 +75,16 @@ export function normalizeResearchPaper(dbItem, staticFallback = null, lang = 'en
 
   const scalevUrl = (dbItem?.research_paper_link || fb?.paymentLink || '').trim();
 
-  // Paid research papers are currently in development; hide prices and show neutral access CTA
-  const priceIdr = null;
-  const originalPriceIdr = null;
-  const priceIdrFormatted = '';
-  const originalPriceIdrFormatted = '';
-  const priceUsd = '';
+  // Live checkout: prices come from the CMS so the SumoPod checkout can charge them.
+  const priceIdr = Number(dbItem?.paper_price_idr || 0) || null;
+  const originalPriceIdr = Number(dbItem?.paper_original_price_idr || 0) || null;
+  const priceIdrFormatted = priceIdr ? formatRupiah(priceIdr) : '';
+  const originalPriceIdrFormatted = originalPriceIdr ? formatRupiah(originalPriceIdr) : '';
+  const priceUsd = dbItem?.paper_price_usd || '';
 
   const ctaLabel =
-    isCn
-      ? '即将上线 · 查看详情'
-      : isId
-      ? 'Akan Segera Hadir · Akses Riset'
-      : 'Coming Soon · Access Paper';
+    getLocalizedText(dbItem?.paper_cta_label, lang) ||
+    (isCn ? '立即购买并解锁全文' : isId ? 'Beli & Buka Akses' : 'Unlock & Buy Access');
 
   const includesFromDb = getLocalizedList(dbItem?.paper_includes, lang);
   const includesFromFallback = fb?.pricing?.featuresIndividual

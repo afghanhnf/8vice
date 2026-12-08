@@ -88,20 +88,24 @@ class HomeController extends Controller
         }
 
         if ($insights->isEmpty()) {
-            $insights = collect(SeedData::getInsights())->take(3)->map(fn ($item) => [
-                'id' => $item->id ?? ($item['id'] ?? null),
-                'slug' => $item->slug ?? ($item['slug'] ?? ''),
-                'cat' => $pickField($item, 'cat'),
-                'cat_i18n' => $item->cat_i18n ?? ($item['cat_i18n'] ?? null),
-                'rt' => $pickField($item, 'rt'),
-                'rt_i18n' => $item->rt_i18n ?? ($item['rt_i18n'] ?? null),
-                'date' => $pickField($item, 'date'),
-                't' => $pickField($item, 't'),
-                't_i18n' => $item->t_i18n ?? ($item['t_i18n'] ?? null),
-                'cover' => $item->cover ?? ($item['cover'] ?? ''),
-                'excerpt' => $pickField($item, 'excerpt'),
-                'excerpt_i18n' => $item->excerpt_i18n ?? ($item['excerpt_i18n'] ?? null),
-            ]);
+            $insights = collect(SeedData::getInsights())->take(3)->map(function ($item) use ($pickField) {
+                $get = fn ($key) => is_object($item) ? ($item->{$key} ?? null) : (is_array($item) ? ($item[$key] ?? null) : null);
+
+                return [
+                    'id' => $get('id'),
+                    'slug' => $get('slug') ?? '',
+                    'cat' => $pickField($item, 'cat'),
+                    'cat_i18n' => $get('cat_i18n'),
+                    'rt' => $pickField($item, 'rt'),
+                    'rt_i18n' => $get('rt_i18n'),
+                    'date' => $pickField($item, 'date'),
+                    't' => $pickField($item, 't'),
+                    't_i18n' => $get('t_i18n'),
+                    'cover' => $get('cover') ?? '',
+                    'excerpt' => $pickField($item, 'excerpt'),
+                    'excerpt_i18n' => $get('excerpt_i18n'),
+                ];
+            });
         }
 
         return Inertia::render('Home', [

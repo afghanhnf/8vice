@@ -1,5 +1,6 @@
 import React, { useState, useMemo, useEffect } from 'react';
 import { createPortal } from 'react-dom';
+import axios from 'axios';
 import SeoHead from '@/Components/SeoHead';
 import Link from '@/Components/LocalizedLink';
 import MainLayout from '@/Layouts/MainLayout';
@@ -153,6 +154,49 @@ export default function Article({ insights = [], pageContent = null }) {
   const [searchQuery, setSearchQuery] = useState('');
   const [isPartnerModalOpen, setIsPartnerModalOpen] = useState(false);
   const [comingSoonPaper, setComingSoonPaper] = useState(null);
+  const [checkoutForm, setCheckoutForm] = useState({ buyer_name: '', buyer_email: '', buyer_whatsapp: '' });
+  const [checkoutProcessing, setCheckoutProcessing] = useState(false);
+  const [checkoutError, setCheckoutError] = useState('');
+
+  const openCheckout = (paper) => {
+    setCheckoutError('');
+    setComingSoonPaper(paper);
+  };
+
+  const checkoutInputStyle = {
+    width: '100%',
+    marginTop: '6px',
+    padding: '11px 13px',
+    borderRadius: '8px',
+    border: '1px solid rgba(255,255,255,0.16)',
+    background: 'rgba(255,255,255,0.05)',
+    color: '#fff',
+    fontSize: '14px',
+    outline: 'none',
+    boxSizing: 'border-box',
+  };
+
+  const submitCheckout = async (e) => {
+    e.preventDefault();
+    if (checkoutProcessing || !comingSoonPaper?.slug) return;
+    setCheckoutError('');
+    setCheckoutProcessing(true);
+    try {
+      const { data } = await axios.post(`/insights/${comingSoonPaper.slug}/checkout`, checkoutForm);
+      if (data?.payment_link_url) {
+        window.location.href = data.payment_link_url;
+        return;
+      }
+      setCheckoutError(isCn ? '无法创建付款链接。' : isId ? 'Gagal membuat tautan pembayaran.' : 'Unable to create a payment link.');
+    } catch (err) {
+      setCheckoutError(
+        err?.response?.data?.message ||
+        (isCn ? 'Terjadi kesalahan, silakan coba lagi.' : isId ? 'Terjadi kesalahan, silakan coba lagi.' : 'Something went wrong, please try again.')
+      );
+    } finally {
+      setCheckoutProcessing(false);
+    }
+  };
 
   /* Partnership Registration Form State */
   const [partnerForm, setPartnerForm] = useState({
@@ -1161,11 +1205,12 @@ export default function Article({ insights = [], pageContent = null }) {
                         )}
                       </div>
 
-                      {/* Action CTAs — Opens Coming Soon Modal */}
+                      {/* Action CTAs — Opens SumoPod Checkout */}
                       <div className="ins-research-flagship__actions">
                         <button
                           type="button"
-                          onClick={() => setComingSoonPaper(flagshipPaper)}
+                          onClick={() => openCheckout(flagshipPaper)}
+                          disabled={!flagshipPaper.priceIdrFormatted}
                           className="ins-research-btn ins-research-btn--primary"
                         >
                           <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5">
@@ -1182,6 +1227,82 @@ export default function Article({ insights = [], pageContent = null }) {
                           <span>{isCn ? '查看报告摘要与目录 →' : isId ? 'Lihat Ringkasan & Daftar Isi →' : 'Read Executive Abstract →'}</span>
                         </Link>
                       </div>
+                    </div>
+                  </div>
+                )}
+
+                {/* Paid Research Papers — full tabular catalogue */}
+                {researchPapers.length > 0 && (
+                  <div className="ins-research-table-wrap m3-reveal">
+                    <div className="ins-research-table-head">
+                      <div>
+                        <span className="ins-research-table-eyebrow">
+                          {isCn ? '付费研究报告目录' : isId ? 'KATALOG RISET BERBAYAR' : 'PAID RESEARCH CATALOGUE'}
+                        </span>
+                        <h4 className="ins-research-table-title">
+                          {isCn ? '全部付费深度研究报告' : isId ? 'Katalog Research Paper Berbayar' : 'All Paid Research Papers'}
+                        </h4>
+                        <p className="ins-research-table-sub">
+                          {isCn
+                            ? '立即购买，通过 SumoPod 安全结账后即可下载完整 PDF。'
+                            : isId
+                            ? 'Beli langsung, bayar aman via SumoPod, dan unduh PDF lengkap segera setelah pembayaran.'
+                            : 'Buy directly, pay securely via SumoPod, and download the full PDF right after payment.'}
+                        </p>
+                      </div>
+                      <span className="ins-research-table-count">
+                        {researchPapers.length} {researchPapers.length === 1
+                          ? (isCn ? '份报告' : isId ? 'laporan' : 'paper')
+                          : (isCn ? '份报告' : isId ? 'laporan' : 'papers')}
+                      </span>
+                    </div>
+
+                    <div className="ins-research-table-scroller">
+                      <table className="ins-research-table">
+                        <thead>
+                          <tr>
+                            <th>{isCn ? '研究报告' : isId ? 'Laporan Riset' : 'Research Paper'}</th>
+                            <th className="is-num">{isCn ? '篇幅' : isId ? 'Halaman' : 'Pages'}</th>
+                            <th>{isCn ? '交付格式' : isId ? 'Format' : 'Deliverable'}</th>
+                            <th className="is-price">{isCn ? '价格' : isId ? 'Harga' : 'Price'}</th>
+                            <th className="is-action">{isCn ? '操作' : isId ? 'Aksi' : 'Action'}</th>
+                          </tr>
+                        </thead>
+                        <tbody>
+                          {researchPapers.map((paper) => (
+                            <tr key={paper.id}>
+                              <td>
+                                <div className="ins-rt-paper">
+                                  <span className="ins-rt-paper__title">
+                                    <Link href={`/insights/${paper.slug}`}>{paper.title}</Link>
+                                  </span>
+                                  <span className="ins-rt-paper__cat">{paper.category}</span>
+                                </div>
+                              </td>
+                              <td className="is-num">
+                                <span className="ins-rt-chip">🔒 {paper.pagesCount}p</span>
+                              </td>
+                              <td className="is-format">{paper.fileFormat}</td>
+                              <td className="is-price">
+                                <span className="ins-rt-price">{paper.priceIdrFormatted || '—'}</span>
+                                {paper.originalPriceIdrFormatted && (
+                                  <span className="ins-rt-price-strike">{paper.originalPriceIdrFormatted}</span>
+                                )}
+                              </td>
+                              <td className="is-action">
+                                <button
+                                  type="button"
+                                  className="ins-rt-buy"
+                                  onClick={() => openCheckout(paper)}
+                                  disabled={!paper.priceIdrFormatted}
+                                >
+                                  {isCn ? '购买并下载' : isId ? 'Beli & Unduh' : 'Buy & Download'}
+                                </button>
+                              </td>
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
                     </div>
                   </div>
                 )}
@@ -1216,17 +1337,15 @@ export default function Article({ insights = [], pageContent = null }) {
                           <div className="ins-research-secondary-card__foot">
                             <div className="ins-research-secondary-card__price-wrap">
                               <span className="ins-research-secondary-card__price" style={{ fontSize: '13px', color: 'rgba(255,255,255,0.68)' }}>
-                                {isCn ? '即将上线 · 敬请期待' : isId ? 'Segera Hadir · Dalam Pengembangan' : 'Coming Soon · In Development'}
+                                {paper.priceIdrFormatted || (isCn ? '查看详情' : isId ? 'Lihat Detail' : 'View Details')}
                               </span>
                             </div>
-                            <button
-                              type="button"
-                              onClick={() => setComingSoonPaper(paper)}
+                            <Link
+                              href={`/insights/${paper.slug}`}
                               className="ins-research-secondary-card__link"
-                              style={{ background: 'transparent', border: 'none', padding: 0, cursor: 'pointer' }}
                             >
                               {isCn ? '查看详情 →' : isId ? 'Akses Riset →' : 'Access Paper →'}
-                            </button>
+                            </Link>
                           </div>
                         </div>
                       ))}
@@ -1521,86 +1640,112 @@ export default function Article({ insights = [], pageContent = null }) {
         </section>
 
         {/* ================================================================
-            COMING SOON MODAL FOR PAID RESEARCH PAPERS (Portal to document.body)
+            RESEARCH PAPER CHECKOUT MODAL (SumoPod, Portal to document.body)
             ================================================================ */}
         {comingSoonPaper && typeof document !== 'undefined' && createPortal(
-          <div className="ins-modal-backdrop" onClick={() => setComingSoonPaper(null)}>
+          <div className="ins-modal-backdrop" onClick={() => !checkoutProcessing && setComingSoonPaper(null)}>
             <div
               className="ins-modal-dialog ins-coming-soon-dialog"
-              style={{ maxWidth: '500px' }}
+              style={{ maxWidth: '520px' }}
               onClick={(e) => e.stopPropagation()}
               role="dialog"
               aria-modal="true"
-              aria-label={isCn ? '研究报告功能即将上线' : isId ? 'Fitur Research Paper Akan Segera Hadir' : 'Paid Research Paper Coming Soon'}
+              aria-label={isCn ? '安全结账' : isId ? 'Checkout Aman' : 'Secure Checkout'}
             >
               <div className="ins-modal-header">
                 <div>
                   <span className="ins-eyebrow-pill" style={{ marginBottom: '6px' }}>
                     <span className="ins-eyebrow-dot" />
-                    {isCn ? '即将上线 · 功能开发中' : isId ? 'SEGERA HADIR · DALAM PENGEMBANGAN' : 'COMING SOON · UNDER DEVELOPMENT'}
+                    {isCn ? '安全结账 · SUMOPOD' : isId ? 'CHECKOUT AMAN · SUMOPOD' : 'SECURE CHECKOUT · SUMOPOD'}
                   </span>
                   <h3>
-                    {isCn ? '付费研究报告即将推出' : isId ? 'Akan Segera Hadir' : 'Coming Soon'}
+                    {isCn ? '购买研究报告' : isId ? 'Beli Research Paper' : 'Purchase Research Paper'}
                   </h3>
                 </div>
                 <button
                   type="button"
                   onClick={() => setComingSoonPaper(null)}
                   className="ins-modal-close"
+                  disabled={checkoutProcessing}
                   aria-label="Close"
                 >
                   ×
                 </button>
               </div>
-              <div className="ins-modal-body" style={{ textAlign: 'center', paddingTop: '24px' }}>
-                <div
-                  style={{
-                    width: '56px',
-                    height: '56px',
-                    borderRadius: '50%',
-                    background: 'rgba(230, 57, 70, 0.14)',
-                    border: '1px solid rgba(230, 57, 70, 0.45)',
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                    margin: '0 auto 16px'
-                  }}
-                >
-                  <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#E63946" strokeWidth="2.2">
-                    <circle cx="12" cy="12" r="10" />
-                    <polyline points="12 6 12 12 16 14" />
-                  </svg>
-                </div>
+              <form className="ins-modal-body" style={{ paddingTop: '16px' }} onSubmit={submitCheckout}>
                 {comingSoonPaper.title && (
-                  <p style={{ fontSize: '15px', fontWeight: 700, color: '#ffffff', margin: '0 0 10px' }}>
+                  <p style={{ fontSize: '15px', fontWeight: 700, color: '#ffffff', margin: '0 0 4px' }}>
                     {comingSoonPaper.title}
                   </p>
                 )}
-                <p className="ins-modal-sub" style={{ marginBottom: '24px' }}>
-                  {isCn
-                    ? '付费深度研究报告与在线购买通道目前正处于最后开发与系统联调阶段，即将正式上线开放订阅，敬请期待。'
-                    : isId
-                    ? 'Fitur pembelian dan akses penuh research paper berbayar saat ini masih dalam tahap pengembangan dan akan segera hadir. Terima kasih atas ketertarikan Anda.'
-                    : 'Paid research paper purchasing and full digital access is currently under active development and will be launching soon. Thank you for your patience.'}
+                <p className="ins-modal-sub" style={{ marginBottom: '16px' }}>
+                  {comingSoonPaper.fileFormat}
                 </p>
-                <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
+
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', padding: '12px 14px', borderRadius: '10px', background: 'rgba(255,255,255,0.05)', border: '1px solid rgba(255,255,255,0.1)', marginBottom: '16px' }}>
+                  <span style={{ fontSize: '13px', color: 'rgba(255,255,255,0.7)' }}>{isCn ? '应付总额' : isId ? 'Total Pembayaran' : 'Total Due'}</span>
+                  <span style={{ fontSize: '18px', fontWeight: 800, color: '#fff' }}>{comingSoonPaper.priceIdrFormatted}</span>
+                </div>
+
+                <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
+                  <label style={{ fontSize: '12px', fontWeight: 700, color: 'rgba(255,255,255,0.75)' }}>
+                    {isCn ? '姓名' : isId ? 'Nama Lengkap' : 'Full Name'} *
+                    <input
+                      type="text"
+                      required
+                      value={checkoutForm.buyer_name}
+                      onChange={(e) => setCheckoutForm((f) => ({ ...f, buyer_name: e.target.value }))}
+                      style={checkoutInputStyle}
+                      placeholder={isCn ? '您的姓名' : isId ? 'Nama Anda' : 'Your name'}
+                    />
+                  </label>
+                  <label style={{ fontSize: '12px', fontWeight: 700, color: 'rgba(255,255,255,0.75)' }}>
+                    Email
+                    <input
+                      type="email"
+                      value={checkoutForm.buyer_email}
+                      onChange={(e) => setCheckoutForm((f) => ({ ...f, buyer_email: e.target.value }))}
+                      style={checkoutInputStyle}
+                      placeholder="you@company.com"
+                    />
+                  </label>
+                  <label style={{ fontSize: '12px', fontWeight: 700, color: 'rgba(255,255,255,0.75)' }}>
+                    WhatsApp
+                    <input
+                      type="tel"
+                      value={checkoutForm.buyer_whatsapp}
+                      onChange={(e) => setCheckoutForm((f) => ({ ...f, buyer_whatsapp: e.target.value }))}
+                      style={checkoutInputStyle}
+                      placeholder="+62..."
+                    />
+                  </label>
+                </div>
+
+                {checkoutError && (
+                  <p style={{ color: '#F87171', fontSize: '13px', margin: '14px 0 0' }}>{checkoutError}</p>
+                )}
+
+                <div style={{ display: 'flex', flexDirection: 'column', gap: '10px', marginTop: '18px' }}>
+                  <button
+                    type="submit"
+                    className="ins-research-btn ins-research-btn--primary"
+                    style={{ width: '100%', justifyContent: 'center' }}
+                    disabled={checkoutProcessing || !comingSoonPaper.priceIdrFormatted}
+                  >
+                    {checkoutProcessing
+                      ? (isCn ? '处理中…' : isId ? 'Memproses…' : 'Processing…')
+                      : (isCn ? '前往付款 →' : isId ? 'Lanjut ke Pembayaran →' : 'Proceed to Payment →')}
+                  </button>
                   <button
                     type="button"
                     onClick={() => setComingSoonPaper(null)}
-                    className="ins-research-btn ins-research-btn--primary"
-                    style={{ width: '100%', justifyContent: 'center' }}
+                    disabled={checkoutProcessing}
+                    style={{ fontSize: '13px', color: 'rgba(255,255,255,0.68)', textDecoration: 'none', padding: '6px', background: 'none', border: 'none', cursor: 'pointer' }}
                   >
-                    {isCn ? '我知道了' : isId ? 'Mengerti, Tutup' : 'Got It'}
+                    {isCn ? '取消' : isId ? 'Batal' : 'Cancel'}
                   </button>
-                  <Link
-                    href={`/contact?service=research-paper&paper=${comingSoonPaper.slug || ''}`}
-                    onClick={() => setComingSoonPaper(null)}
-                    style={{ fontSize: '13px', color: 'rgba(255,255,255,0.68)', textDecoration: 'none', padding: '6px' }}
-                  >
-                    {isCn ? '或联系我们登记早期获取意向 →' : isId ? 'Atau hubungi tim kami untuk informasi awal →' : 'Or contact our desk for early access inquiries →'}
-                  </Link>
                 </div>
-              </div>
+              </form>
             </div>
           </div>,
           document.body
@@ -2405,6 +2550,214 @@ export default function Article({ insights = [], pageContent = null }) {
         }
         .ins-research-secondary-wrap {
           margin-top: 24px;
+        }
+        /* Paid Research Papers Table */
+        .ins-research-table-wrap {
+          margin-top: 32px;
+          padding: 26px;
+          border-radius: 20px;
+          background: linear-gradient(180deg, rgba(18, 21, 28, 0.9) 0%, rgba(10, 12, 17, 0.94) 100%);
+          border: 1px solid rgba(255, 255, 255, 0.09);
+        }
+        .ins-research-table-head {
+          display: flex;
+          align-items: flex-end;
+          justify-content: space-between;
+          gap: 16px;
+          flex-wrap: wrap;
+          margin-bottom: 18px;
+          padding-bottom: 16px;
+          border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+        }
+        .ins-research-table-eyebrow {
+          display: inline-block;
+          font-size: 11px;
+          letter-spacing: 0.16em;
+          font-weight: 800;
+          color: #E63946;
+          margin-bottom: 8px;
+        }
+        .ins-research-table-title {
+          margin: 0 0 6px;
+          font-size: 20px;
+          font-weight: 800;
+          color: #FFFFFF;
+        }
+        .ins-research-table-sub {
+          margin: 0;
+          font-size: 13px;
+          color: rgba(255, 255, 255, 0.6);
+          max-width: 560px;
+        }
+        .ins-research-table-count {
+          font-size: 12px;
+          font-weight: 700;
+          color: rgba(255, 255, 255, 0.55);
+          padding: 6px 12px;
+          border-radius: 999px;
+          background: rgba(255, 255, 255, 0.06);
+          border: 1px solid rgba(255, 255, 255, 0.1);
+          white-space: nowrap;
+        }
+        .ins-research-table-scroller {
+          overflow-x: auto;
+          -webkit-overflow-scrolling: touch;
+        }
+        .ins-research-table {
+          width: 100%;
+          border-collapse: collapse;
+          min-width: 720px;
+        }
+        .ins-research-table thead th {
+          text-align: left;
+          font-size: 11px;
+          letter-spacing: 0.1em;
+          text-transform: uppercase;
+          font-weight: 700;
+          color: rgba(255, 255, 255, 0.5);
+          padding: 10px 14px;
+          border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+          white-space: nowrap;
+        }
+        .ins-research-table thead th.is-num,
+        .ins-research-table thead th.is-price,
+        .ins-research-table thead th.is-action {
+          text-align: right;
+        }
+        .ins-research-table tbody td {
+          padding: 16px 14px;
+          border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+          vertical-align: middle;
+          font-size: 14px;
+          color: rgba(255, 255, 255, 0.82);
+        }
+        .ins-research-table tbody tr {
+          transition: background 0.25s ease;
+        }
+        .ins-research-table tbody tr:hover {
+          background: rgba(255, 255, 255, 0.035);
+        }
+        .ins-research-table tbody tr:last-child td {
+          border-bottom: none;
+        }
+        .ins-research-table td.is-num,
+        .ins-research-table td.is-price,
+        .ins-research-table td.is-action {
+          text-align: right;
+          white-space: nowrap;
+        }
+        .ins-research-table td.is-format {
+          font-size: 12.5px;
+          color: rgba(255, 255, 255, 0.55);
+          max-width: 240px;
+        }
+        .ins-rt-paper {
+          display: flex;
+          flex-direction: column;
+          gap: 4px;
+        }
+        .ins-rt-paper__title {
+          font-size: 14.5px;
+          font-weight: 700;
+          color: #FFFFFF;
+          line-height: 1.35;
+        }
+        .ins-rt-paper__title a {
+          color: inherit;
+          text-decoration: none;
+        }
+        .ins-rt-paper__title a:hover {
+          color: #FF8B8B;
+        }
+        .ins-rt-paper__cat {
+          font-size: 11.5px;
+          color: rgba(255, 255, 255, 0.45);
+        }
+        .ins-rt-chip {
+          display: inline-block;
+          font-size: 12px;
+          font-weight: 700;
+          color: rgba(255, 255, 255, 0.7);
+          padding: 4px 9px;
+          border-radius: 8px;
+          background: rgba(255, 255, 255, 0.06);
+          border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+        .ins-rt-price {
+          display: block;
+          font-size: 15px;
+          font-weight: 800;
+          color: #FFFFFF;
+        }
+        .ins-rt-price-strike {
+          display: block;
+          font-size: 12px;
+          color: rgba(255, 255, 255, 0.4);
+          text-decoration: line-through;
+        }
+        .ins-rt-buy {
+          display: inline-flex;
+          align-items: center;
+          justify-content: center;
+          gap: 6px;
+          padding: 9px 16px;
+          border-radius: 10px;
+          border: 1px solid transparent;
+          background: #E63946;
+          color: #FFFFFF;
+          font-size: 13px;
+          font-weight: 700;
+          cursor: pointer;
+          transition: transform 0.25s ease, background 0.25s ease, opacity 0.25s ease;
+          white-space: nowrap;
+        }
+        .ins-rt-buy:hover:not(:disabled) {
+          background: #C92D39;
+          transform: translateY(-1px);
+        }
+        .ins-rt-buy:disabled {
+          opacity: 0.45;
+          cursor: not-allowed;
+        }
+        @media (max-width: 640px) {
+          .ins-research-table-wrap {
+            padding: 18px;
+          }
+          .ins-research-table thead {
+            display: none;
+          }
+          .ins-research-table,
+          .ins-research-table tbody,
+          .ins-research-table tr,
+          .ins-research-table td {
+            display: block;
+            width: 100%;
+            min-width: 0;
+          }
+          .ins-research-table tbody tr {
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            border-radius: 14px;
+            padding: 6px 4px;
+            margin-bottom: 12px;
+          }
+          .ins-research-table tbody td {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            border-bottom: 1px dashed rgba(255, 255, 255, 0.06);
+            padding: 10px 12px;
+            text-align: right;
+          }
+          .ins-research-table tbody td:last-child {
+            border-bottom: none;
+          }
+          .ins-research-table td.is-format {
+            max-width: none;
+          }
+          .ins-rt-buy {
+            width: 100%;
+          }
         }
         .ins-research-secondary-head {
           margin-bottom: 20px;
