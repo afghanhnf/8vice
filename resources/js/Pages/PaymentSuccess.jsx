@@ -84,12 +84,22 @@ export default function PaymentSuccess({ order = null }) {
           )}
 
           <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
+            {isPaid && current?.view_url && (
+              <a
+                href={current.view_url}
+                style={{ display: 'block', textAlign: 'center', background: '#E63946', color: '#fff', textDecoration: 'none', padding: '14px 18px', borderRadius: '10px', fontWeight: 700 }}
+              >
+                👁 {isCn ? '在线预览并下载 PDF' : isId ? 'Preview & Download PDF' : 'Preview & Download PDF'}
+              </a>
+            )}
+
             {isPaid && current?.download_url && (
               <a
                 href={current.download_url}
-                style={{ display: 'block', textAlign: 'center', background: '#E63946', color: '#fff', textDecoration: 'none', padding: '14px 18px', borderRadius: '10px', fontWeight: 700 }}
+                download
+                style={{ display: 'block', textAlign: 'center', background: 'rgba(255,255,255,0.08)', color: '#fff', textDecoration: 'none', border: '1px solid rgba(255,255,255,0.16)', padding: '13px 18px', borderRadius: '10px', fontWeight: 600 }}
               >
-                ⬇ {isCn ? '下载研究报告 PDF' : isId ? 'Unduh Research Paper (PDF)' : 'Download Research Paper (PDF)'}
+                ⬇ {isCn ? '直接下载 PDF 文件' : isId ? 'Unduh Langsung (.PDF)' : 'Direct Download (.PDF)'}
               </a>
             )}
 

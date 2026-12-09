@@ -147,22 +147,40 @@ class PaymentController extends Controller
         $file = $this->resolvePaperFile($paperOrder->insight);
         abort_unless($file !== null, 404, 'Paper file is not available.');
 
+        $mode = (string) $request->query('mode', '');
+        $isDownload = $request->boolean('dl') || $mode === 'download';
+        $isInline = $request->boolean('inline') || $mode === 'inline';
+
+        $slug = Str::slug((string) ($paperOrder->insight?->slug ?: 'research-paper'));
+        $mime = $paperOrder->insight?->paper_mime ?: 'application/pdf';
+        $absolutePath = $file['source'] === 'storage'
+            ? Storage::disk('local')->path($file['path'])
+            : $file['path'];
+
+        // Default browser visit opens the Google Drive-style PDF preview page first.
+        if (! $isDownload && ! $isInline) {
+            return Inertia::render('PaperViewer', [
+                'order' => $this->orderPayload($paperOrder),
+            ]);
+        }
+
+        if ($isInline) {
+            return response()->file($absolutePath, [
+                'Content-Type' => $mime,
+                'Content-Disposition' => 'inline; filename="' . $slug . '.pdf"',
+                'Cache-Control' => 'private, max-age=300',
+            ]);
+        }
+
         PaperDownload::create([
             'paper_order_id' => $paperOrder->id,
             'ip_address' => $request->ip(),
             'user_agent' => Str::limit((string) $request->userAgent(), 480),
         ]);
 
-        $slug = Str::slug((string) ($paperOrder->insight?->slug ?: 'research-paper'));
-        $headers = [
-            'Content-Type' => $paperOrder->insight?->paper_mime ?: 'application/pdf',
-        ];
-
-        if ($file['source'] === 'storage') {
-            return Storage::disk('local')->download($file['path'], $slug . '.pdf', $headers);
-        }
-
-        return response()->download($file['path'], $slug . '.pdf', $headers);
+        return response()->download($absolutePath, $slug . '.pdf', [
+            'Content-Type' => $mime,
+        ]);
     }
 
     /**
@@ -197,6 +215,11 @@ class PaymentController extends Controller
 
     protected function orderPayload(PaperOrder $order): array
     {
+        $isPaid = $order->isPaid();
+        $baseRoute = $isPaid
+            ? route('paper.download', ['order' => $order->order_id, 'token' => $order->access_token])
+            : null;
+
         return [
             'order_id' => $order->order_id,
             'status' => $order->status,
@@ -206,9 +229,15 @@ class PaymentController extends Controller
             'paid_at' => $order->paid_at?->toIso8601String(),
             'insight_title' => $order->insight?->t,
             'insight_slug' => $order->insight?->slug,
+            'insight_cat' => $order->insight?->cat,
+            'pages_count' => $order->insight?->paper_pages ?: null,
             'has_file' => $this->resolvePaperFile($order->insight) !== null,
-            'download_url' => $order->isPaid()
-                ? route('paper.download', ['order' => $order->order_id, 'token' => $order->access_token])
+            'view_url' => $baseRoute,
+            'inline_url' => $isPaid
+                ? route('paper.download', ['order' => $order->order_id, 'token' => $order->access_token, 'inline' => 1])
+                : null,
+            'download_url' => $isPaid
+                ? route('paper.download', ['order' => $order->order_id, 'token' => $order->access_token, 'dl' => 1])
                 : null,
         ];
     }
