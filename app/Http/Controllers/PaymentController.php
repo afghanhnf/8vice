@@ -144,8 +144,8 @@ class PaymentController extends Controller
             'Invalid download token.'
         );
 
-        $path = $paperOrder->insight?->paper_file_path;
-        abort_unless($path && Storage::disk('local')->exists($path), 404, 'Paper file is not available.');
+        $file = $this->resolvePaperFile($paperOrder->insight);
+        abort_unless($file !== null, 404, 'Paper file is not available.');
 
         PaperDownload::create([
             'paper_order_id' => $paperOrder->id,
@@ -154,10 +154,45 @@ class PaymentController extends Controller
         ]);
 
         $slug = Str::slug((string) ($paperOrder->insight?->slug ?: 'research-paper'));
-
-        return Storage::disk('local')->download($path, $slug . '.pdf', [
+        $headers = [
             'Content-Type' => $paperOrder->insight?->paper_mime ?: 'application/pdf',
-        ]);
+        ];
+
+        if ($file['source'] === 'storage') {
+            return Storage::disk('local')->download($file['path'], $slug . '.pdf', $headers);
+        }
+
+        return response()->download($file['path'], $slug . '.pdf', $headers);
+    }
+
+    /**
+     * Resolve the downloadable PDF for an insight, falling back to the bundled
+     * sample PDF on shared hosting deploys if no admin PDF exists on private disk.
+     *
+     * @return array{source: 'storage'|'absolute', path: string}|null
+     */
+    protected function resolvePaperFile(?Insight $insight): ?array
+    {
+        $configured = (string) ($insight?->paper_file_path ?? '');
+        if ($configured !== '' && Storage::disk('local')->exists($configured)) {
+            return ['source' => 'storage', 'path' => $configured];
+        }
+
+        $sampleStoragePath = 'research-papers/sampel-research-paper.pdf';
+        if (Storage::disk('local')->exists($sampleStoragePath)) {
+            return ['source' => 'storage', 'path' => $sampleStoragePath];
+        }
+
+        foreach ([
+            database_path('seeders/assets/sampel-research-paper.pdf'),
+            public_path('pdf/sampel-pdf.pdf'),
+        ] as $absoluteFallback) {
+            if (is_file($absoluteFallback)) {
+                return ['source' => 'absolute', 'path' => $absoluteFallback];
+            }
+        }
+
+        return null;
     }
 
     protected function orderPayload(PaperOrder $order): array
@@ -171,7 +206,7 @@ class PaymentController extends Controller
             'paid_at' => $order->paid_at?->toIso8601String(),
             'insight_title' => $order->insight?->t,
             'insight_slug' => $order->insight?->slug,
-            'has_file' => (bool) $order->insight?->paper_file_path,
+            'has_file' => $this->resolvePaperFile($order->insight) !== null,
             'download_url' => $order->isPaid()
                 ? route('paper.download', ['order' => $order->order_id, 'token' => $order->access_token])
                 : null,
