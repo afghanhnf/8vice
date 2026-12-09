@@ -283,7 +283,11 @@ Route::get('/payment/cancel/{order?}', [PaymentController::class, 'cancel'])->na
 Route::post('/insights/{slug}/checkout', [PaymentController::class, 'checkout'])
     ->middleware('throttle:10,1');
 
-// Gated PDF download for a paid order.
+// Look up paid research papers by buyer email (no login required).
+Route::post('/papers/library', [PaymentController::class, 'library'])
+    ->middleware('throttle:20,1');
+
+// Gated PDF viewer & download for a paid order.
 Route::get('/paper/download/{order}', [PaymentController::class, 'download'])->name('paper.download');
 
 Route::middleware('auth')->group(function () {

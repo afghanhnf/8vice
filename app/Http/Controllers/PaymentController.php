@@ -26,7 +26,7 @@ class PaymentController extends Controller
     {
         $validator = Validator::make($request->all(), [
             'buyer_name' => ['required', 'string', 'max:120'],
-            'buyer_email' => ['nullable', 'email', 'max:190'],
+            'buyer_email' => ['required', 'email', 'max:190'],
             'buyer_whatsapp' => ['nullable', 'string', 'max:30'],
         ]);
 
@@ -51,15 +51,18 @@ class PaymentController extends Controller
             ], 422);
         }
 
+        $validated = $validator->validated();
+        $normalizedEmail = strtolower(trim((string) $validated['buyer_email']));
+
         $order = PaperOrder::create([
             'order_id' => $this->generateOrderId(),
             'insight_id' => $paper->id,
             'amount' => $amount,
             'currency' => 'IDR',
             'status' => 'pending',
-            'buyer_name' => $validator->validated()['buyer_name'],
-            'buyer_email' => $validator->validated()['buyer_email'] ?? null,
-            'buyer_whatsapp' => $validator->validated()['buyer_whatsapp'] ?? null,
+            'buyer_name' => $validated['buyer_name'],
+            'buyer_email' => $normalizedEmail,
+            'buyer_whatsapp' => $validated['buyer_whatsapp'] ?? null,
             'access_token' => Str::random(64),
         ]);
 
@@ -127,7 +130,81 @@ class PaymentController extends Controller
     }
 
     /**
-     * Serve the purchased PDF, gated by a paid order.
+     * Retrieve a buyer's paid research papers and available catalog by email.
+     */
+    public function library(Request $request)
+    {
+        $validator = Validator::make($request->all(), [
+            'email' => ['required', 'email', 'max:190'],
+            'check_only' => ['sometimes', 'boolean'],
+        ]);
+
+        if ($validator->fails()) {
+            return response()->json(['message' => $validator->errors()->first()], 422);
+        }
+
+        $email = strtolower(trim((string) $validator->validated()['email']));
+        $paidOrders = PaperOrder::with('insight')
+            ->paid()
+            ->whereNotNull('buyer_email')
+            ->whereRaw('LOWER(TRIM(buyer_email)) = ?', [$email])
+            ->orderByDesc('paid_at')
+            ->orderByDesc('id')
+            ->get()
+            ->filter(fn (PaperOrder $order) => $order->insight !== null)
+            ->unique('insight_id')
+            ->values();
+
+        if ($request->boolean('check_only')) {
+            return response()->json([
+                'exists' => $paidOrders->isNotEmpty(),
+                'count' => $paidOrders->count(),
+            ]);
+        }
+
+        $ownedInsightIds = $paidOrders->pluck('insight_id')->all();
+
+        $purchased = $paidOrders->map(function (PaperOrder $order) {
+            return [
+                'order_id' => $order->order_id,
+                'insight_id' => $order->insight_id,
+                'slug' => $order->insight?->slug,
+                'title' => $order->insight?->t,
+                'pages_count' => $order->insight?->paper_pages ?: 58,
+                'paid_at' => $order->paid_at?->toIso8601String(),
+                'has_file' => $this->resolvePaperFile($order->insight) !== null,
+                'view_url' => route('paper.download', ['order' => $order->order_id, 'token' => $order->access_token]),
+                'download_url' => route('paper.download', ['order' => $order->order_id, 'token' => $order->access_token, 'dl' => 1]),
+            ];
+        })->all();
+
+        $catalogue = Insight::researchPapers()
+            ->where('paper_price_idr', '>', 0)
+            ->orderByDesc('id')
+            ->get()
+            ->map(function (Insight $paper) use ($ownedInsightIds) {
+                return [
+                    'id' => $paper->id,
+                    'slug' => $paper->slug,
+                    'title' => $paper->t,
+                    'file_format' => $paper->paper_file_format,
+                    'pages_count' => $paper->paper_pages ?: 58,
+                    'price_idr' => (int) ($paper->paper_price_idr ?? 0),
+                    'original_price_idr' => $paper->paper_original_price_idr ? (int) $paper->paper_original_price_idr : null,
+                    'is_owned' => in_array($paper->id, $ownedInsightIds, true),
+                ];
+            })->all();
+
+        return response()->json([
+            'email' => $email,
+            'buyer_name' => $paidOrders->first()?->buyer_name ?? '',
+            'purchased' => $purchased,
+            'catalogue' => $catalogue,
+        ]);
+    }
+
+    /**
+     * Serve the purchased PDF (preview page by default, inline stream, or download).
      */
     public function download(Request $request, string $order)
     {

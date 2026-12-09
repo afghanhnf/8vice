@@ -1,9 +1,9 @@
 import React, { useState, useMemo, useEffect } from 'react';
 import { createPortal } from 'react-dom';
-import axios from 'axios';
 import SeoHead from '@/Components/SeoHead';
 import Link from '@/Components/LocalizedLink';
 import MainLayout from '@/Layouts/MainLayout';
+import ResearchPaperCheckoutModal from '@/Components/ResearchPaperCheckoutModal';
 import { useTranslation } from '@/Contexts/TranslationContext';
 import { getAllResearchPapers, getResearchPaperBySlug } from '@/data/researchPapers';
 import { mergePageContent } from '@/utils/mergePageContent';
@@ -154,48 +154,16 @@ export default function Article({ insights = [], pageContent = null }) {
   const [searchQuery, setSearchQuery] = useState('');
   const [isPartnerModalOpen, setIsPartnerModalOpen] = useState(false);
   const [comingSoonPaper, setComingSoonPaper] = useState(null);
-  const [checkoutForm, setCheckoutForm] = useState({ buyer_name: '', buyer_email: '', buyer_whatsapp: '' });
-  const [checkoutProcessing, setCheckoutProcessing] = useState(false);
-  const [checkoutError, setCheckoutError] = useState('');
+  const [checkoutInitialMode, setCheckoutInitialMode] = useState('checkout');
 
   const openCheckout = (paper) => {
-    setCheckoutError('');
+    setCheckoutInitialMode('checkout');
     setComingSoonPaper(paper);
   };
 
-  const checkoutInputStyle = {
-    width: '100%',
-    marginTop: '6px',
-    padding: '11px 13px',
-    borderRadius: '8px',
-    border: '1px solid rgba(255,255,255,0.16)',
-    background: 'rgba(255,255,255,0.05)',
-    color: '#fff',
-    fontSize: '14px',
-    outline: 'none',
-    boxSizing: 'border-box',
-  };
-
-  const submitCheckout = async (e) => {
-    e.preventDefault();
-    if (checkoutProcessing || !comingSoonPaper?.slug) return;
-    setCheckoutError('');
-    setCheckoutProcessing(true);
-    try {
-      const { data } = await axios.post(`/insights/${comingSoonPaper.slug}/checkout`, checkoutForm);
-      if (data?.payment_link_url) {
-        window.location.href = data.payment_link_url;
-        return;
-      }
-      setCheckoutError(isCn ? '无法创建付款链接。' : isId ? 'Gagal membuat tautan pembayaran.' : 'Unable to create a payment link.');
-    } catch (err) {
-      setCheckoutError(
-        err?.response?.data?.message ||
-        (isCn ? 'Terjadi kesalahan, silakan coba lagi.' : isId ? 'Terjadi kesalahan, silakan coba lagi.' : 'Something went wrong, please try again.')
-      );
-    } finally {
-      setCheckoutProcessing(false);
-    }
+  const openLibrary = (paper = null) => {
+    setCheckoutInitialMode('library');
+    setComingSoonPaper(paper || flagshipPaper || { __libraryOnly: true });
   };
 
   /* Partnership Registration Form State */
@@ -1226,6 +1194,14 @@ export default function Article({ insights = [], pageContent = null }) {
                         >
                           <span>{isCn ? '查看报告摘要与目录 →' : isId ? 'Lihat Ringkasan & Daftar Isi →' : 'Read Executive Abstract →'}</span>
                         </Link>
+
+                        <button
+                          type="button"
+                          onClick={() => openLibrary(flagshipPaper)}
+                          className="ins-research-btn ins-research-btn--locked"
+                        >
+                          <span>📂 {isCn ? '已购？通过邮箱下载' : isId ? 'Sudah Pernah Beli? Cek Email' : 'Already Purchased? Use Email'}</span>
+                        </button>
                       </div>
                     </div>
                   </div>
@@ -1640,116 +1616,14 @@ export default function Article({ insights = [], pageContent = null }) {
         </section>
 
         {/* ================================================================
-            RESEARCH PAPER CHECKOUT MODAL (SumoPod, Portal to document.body)
+            RESEARCH PAPER CHECKOUT & EMAIL LIBRARY MODAL
             ================================================================ */}
-        {comingSoonPaper && typeof document !== 'undefined' && createPortal(
-          <div className="ins-modal-backdrop" onClick={() => !checkoutProcessing && setComingSoonPaper(null)}>
-            <div
-              className="ins-modal-dialog ins-coming-soon-dialog"
-              style={{ maxWidth: '520px' }}
-              onClick={(e) => e.stopPropagation()}
-              role="dialog"
-              aria-modal="true"
-              aria-label={isCn ? '安全结账' : isId ? 'Checkout Aman' : 'Secure Checkout'}
-            >
-              <div className="ins-modal-header">
-                <div>
-                  <span className="ins-eyebrow-pill" style={{ marginBottom: '6px' }}>
-                    <span className="ins-eyebrow-dot" />
-                    {isCn ? '安全结账 · SUMOPOD' : isId ? 'CHECKOUT AMAN · SUMOPOD' : 'SECURE CHECKOUT · SUMOPOD'}
-                  </span>
-                  <h3>
-                    {isCn ? '购买研究报告' : isId ? 'Beli Research Paper' : 'Purchase Research Paper'}
-                  </h3>
-                </div>
-                <button
-                  type="button"
-                  onClick={() => setComingSoonPaper(null)}
-                  className="ins-modal-close"
-                  disabled={checkoutProcessing}
-                  aria-label="Close"
-                >
-                  ×
-                </button>
-              </div>
-              <form className="ins-modal-body" style={{ paddingTop: '16px' }} onSubmit={submitCheckout}>
-                {comingSoonPaper.title && (
-                  <p style={{ fontSize: '15px', fontWeight: 700, color: '#ffffff', margin: '0 0 4px' }}>
-                    {comingSoonPaper.title}
-                  </p>
-                )}
-                <p className="ins-modal-sub" style={{ marginBottom: '16px' }}>
-                  {comingSoonPaper.fileFormat}
-                </p>
-
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', padding: '12px 14px', borderRadius: '10px', background: 'rgba(255,255,255,0.05)', border: '1px solid rgba(255,255,255,0.1)', marginBottom: '16px' }}>
-                  <span style={{ fontSize: '13px', color: 'rgba(255,255,255,0.7)' }}>{isCn ? '应付总额' : isId ? 'Total Pembayaran' : 'Total Due'}</span>
-                  <span style={{ fontSize: '18px', fontWeight: 800, color: '#fff' }}>{comingSoonPaper.priceIdrFormatted}</span>
-                </div>
-
-                <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
-                  <label style={{ fontSize: '12px', fontWeight: 700, color: 'rgba(255,255,255,0.75)' }}>
-                    {isCn ? '姓名' : isId ? 'Nama Lengkap' : 'Full Name'} *
-                    <input
-                      type="text"
-                      required
-                      value={checkoutForm.buyer_name}
-                      onChange={(e) => setCheckoutForm((f) => ({ ...f, buyer_name: e.target.value }))}
-                      style={checkoutInputStyle}
-                      placeholder={isCn ? '您的姓名' : isId ? 'Nama Anda' : 'Your name'}
-                    />
-                  </label>
-                  <label style={{ fontSize: '12px', fontWeight: 700, color: 'rgba(255,255,255,0.75)' }}>
-                    Email
-                    <input
-                      type="email"
-                      value={checkoutForm.buyer_email}
-                      onChange={(e) => setCheckoutForm((f) => ({ ...f, buyer_email: e.target.value }))}
-                      style={checkoutInputStyle}
-                      placeholder="you@company.com"
-                    />
-                  </label>
-                  <label style={{ fontSize: '12px', fontWeight: 700, color: 'rgba(255,255,255,0.75)' }}>
-                    WhatsApp
-                    <input
-                      type="tel"
-                      value={checkoutForm.buyer_whatsapp}
-                      onChange={(e) => setCheckoutForm((f) => ({ ...f, buyer_whatsapp: e.target.value }))}
-                      style={checkoutInputStyle}
-                      placeholder="+62..."
-                    />
-                  </label>
-                </div>
-
-                {checkoutError && (
-                  <p style={{ color: '#F87171', fontSize: '13px', margin: '14px 0 0' }}>{checkoutError}</p>
-                )}
-
-                <div style={{ display: 'flex', flexDirection: 'column', gap: '10px', marginTop: '18px' }}>
-                  <button
-                    type="submit"
-                    className="ins-research-btn ins-research-btn--primary"
-                    style={{ width: '100%', justifyContent: 'center' }}
-                    disabled={checkoutProcessing || !comingSoonPaper.priceIdrFormatted}
-                  >
-                    {checkoutProcessing
-                      ? (isCn ? '处理中…' : isId ? 'Memproses…' : 'Processing…')
-                      : (isCn ? '前往付款 →' : isId ? 'Lanjut ke Pembayaran →' : 'Proceed to Payment →')}
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setComingSoonPaper(null)}
-                    disabled={checkoutProcessing}
-                    style={{ fontSize: '13px', color: 'rgba(255,255,255,0.68)', textDecoration: 'none', padding: '6px', background: 'none', border: 'none', cursor: 'pointer' }}
-                  >
-                    {isCn ? '取消' : isId ? 'Batal' : 'Cancel'}
-                  </button>
-                </div>
-              </form>
-            </div>
-          </div>,
-          document.body
-        )}
+        <ResearchPaperCheckoutModal
+          isOpen={Boolean(comingSoonPaper)}
+          paper={comingSoonPaper?.slug ? comingSoonPaper : null}
+          initialMode={checkoutInitialMode}
+          onClose={() => setComingSoonPaper(null)}
+        />
 
         {/* ================================================================
             PARTNERSHIP REGISTRATION MODAL (Rendered via Portal to document.body)
