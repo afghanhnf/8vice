@@ -240,15 +240,6 @@ foreach ($profiles as $idx => $seedProfile) {
     '--force' => true,
 ]);
 echo \Illuminate\Support\Facades\Artisan::output();
-
-// Temporary: force the live research-paper price for a production checkout test.
-// Runs after ResearchPaperSeeder so its Rp 1.000 minimum cannot re-raise the price.
-// Remove this block (and the seeder class) once the test is done.
-\Illuminate\Support\Facades\Artisan::call('db:seed', [
-    '--class' => \Database\Seeders\ResearchPaperPriceSeeder::class,
-    '--force' => true,
-]);
-echo \Illuminate\Support\Facades\Artisan::output();
 PHP
 fi
 
