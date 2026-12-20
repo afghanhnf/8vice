@@ -1,16 +1,23 @@
-import React, { useEffect } from 'react';
+import React, { useEffect, useRef } from 'react';
 import { usePage } from '@inertiajs/react';
 import Header from '@/Components/Header';
 import Footer from '@/Components/Footer';
 
+let hasMountedLayoutOnce = false;
+
 export default function MainLayout({ children }) {
   const { url } = usePage();
+  const shouldAnimatePage = useRef(hasMountedLayoutOnce).current;
+
+  useEffect(() => {
+    hasMountedLayoutOnce = true;
+  }, []);
 
   useEffect(() => {
     // 1. Progressive Lazy Loading for non-hero Images
     const images = document.querySelectorAll('img');
     images.forEach((img) => {
-      const isHero = img.closest('.page-hero, .hero, .hero-slider, .geo-hero, header');
+      const isHero = img.closest('.page-hero, .hero, .hero-slider, .geo-hero, header, .drawer');
       if (!isHero) {
         if (!img.getAttribute('loading')) {
           img.setAttribute('loading', 'lazy');
@@ -59,7 +66,7 @@ export default function MainLayout({ children }) {
   return (
     <>
       <Header />
-      <main key={url} className="m3-page-transition">
+      <main key={url} className={shouldAnimatePage ? 'm3-page-transition' : undefined}>
         {children}
       </main>
       <Footer />

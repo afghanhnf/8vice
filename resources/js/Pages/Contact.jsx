@@ -826,9 +826,10 @@ export default function Contact({ pageContent = null }) {
                     <iframe
                       src={
                         siteSettings?.maps_link &&
+                        /^https:\/\/(?:www\.|maps\.)?google\.com\/maps/i.test(siteSettings.maps_link.trim()) &&
                         (siteSettings.maps_link.includes('embed') ||
                           siteSettings.maps_link.includes('output=embed'))
-                          ? siteSettings.maps_link
+                          ? siteSettings.maps_link.trim()
                           : 'https://www.google.com/maps/embed?pb=!1m18!1m12!1m3!1d3966.2023023055375!2d106.84074217499052!3d-6.237039593751147!2m3!1f0!2f0!3f0!3m2!1i1024!2i768!4f13.1!3m3!1m2!1s0x2e69f3b9259615c5%3A0x1fa5a36bd5f609ec!2sSOHO%20Pancoran!5e0!3m2!1sid!2sid!4v1710000000000!5m2!1sid!2sid'
                       }
                       width="100%"

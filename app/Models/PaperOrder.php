@@ -7,7 +7,26 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class PaperOrder extends Model
 {
-    protected $guarded = [];
+    protected $fillable = [
+        'order_id',
+        'insight_id',
+        'amount',
+        'fee',
+        'net_amount',
+        'currency',
+        'status',
+        'payment_method_type_code',
+        'payment_method',
+        'payment_id',
+        'payment_link_url',
+        'buyer_name',
+        'buyer_email',
+        'buyer_whatsapp',
+        'access_token',
+        'paid_at',
+        'expires_at',
+        'raw_payload',
+    ];
 
     protected $casts = [
         'amount' => 'integer',

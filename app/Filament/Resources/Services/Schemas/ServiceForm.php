@@ -79,12 +79,14 @@ class ServiceForm
                         FileUpload::make('image')
                             ->label('Hero Banner Image')
                             ->image()
+                            ->acceptedFileTypes(['image/jpeg', 'image/png', 'image/webp', 'image/gif'])
                             ->directory('services')
                             ->maxSize(4096)
                             ->helperText('Main backdrop image for this service card/banner (auto-converted to WebP).'),
                         FileUpload::make('detail_image')
                             ->label('Detail Section Image')
                             ->image()
+                            ->acceptedFileTypes(['image/jpeg', 'image/png', 'image/webp', 'image/gif'])
                             ->directory('services')
                             ->maxSize(4096)
                             ->helperText('Feature photography shown in the detailed service breakdown (auto-converted to WebP).'),

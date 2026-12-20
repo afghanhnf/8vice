@@ -39,7 +39,29 @@ class SumoPodService
             throw new RuntimeException($this->failureMessage($response->json(), $response->status()));
         }
 
-        return $response->json() ?? [];
+        $data = $response->json() ?? [];
+        if (is_array($data) && !empty($data['payment_link_url'])) {
+            $linkParts = @parse_url((string) $data['payment_link_url']);
+            if (!is_array($linkParts) || strtolower((string) ($linkParts['scheme'] ?? '')) !== 'https' || empty($linkParts['host'])) {
+                Log::error('SumoPod returned non-HTTPS payment_link_url', [
+                    'order_id' => $order->order_id,
+                    'url' => $data['payment_link_url'],
+                ]);
+                throw new RuntimeException('Invalid payment link returned by gateway.');
+            }
+        }
+
+        return is_array($data) ? $data : [];
+    }
+
+    /**
+     * Compute HMAC signature protecting /payment/success & /payment/cancel return URLs.
+     */
+    public function receiptSignature(string $kind, PaperOrder $order): string
+    {
+        $payload = $kind . '|' . $order->order_id . '|' . (string) $order->access_token;
+
+        return hash_hmac('sha256', $payload, (string) config('app.key'));
     }
 
     /**
@@ -149,6 +171,6 @@ class SumoPodService
             return null; // omit and let SumoPod use its dashboard-configured URL
         }
 
-        return $base . '/payment/' . $kind . '/' . $order->order_id;
+        return $base . '/payment/' . $kind . '/' . $order->order_id . '?sig=' . $this->receiptSignature($kind, $order);
     }
 }

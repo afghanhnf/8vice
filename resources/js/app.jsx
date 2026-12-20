@@ -9,7 +9,14 @@ const appName = !rawAppName || rawAppName.trim().toLowerCase() === 'laravel' ? '
 
 router.on('invalid', (event) => {
     event.preventDefault();
-    window.location.href = event.detail.response.url;
+    try {
+        const parsed = new URL(event.detail?.response?.url || '', window.location.origin);
+        if (parsed.origin === window.location.origin) {
+            window.location.href = parsed.href;
+        }
+    } catch {
+        // Ignore invalid redirect targets
+    }
 });
 
 createInertiaApp({
@@ -32,14 +39,11 @@ createInertiaApp({
         const initialLang = detectPathnameLang();
         const isHome = props?.initialPage?.component === 'Home';
         const initialDict = isHome ? null : await preloadTranslation(initialLang);
-        if (isHome) {
-            preloadTranslation(initialLang);
-        }
 
         const root = createRoot(el);
 
         root.render(
-            <TranslationProvider initialLang={initialLang} initialDict={initialDict}>
+            <TranslationProvider initialLang={initialLang} initialDict={initialDict} deferLoad={isHome}>
                 <App {...props} />
             </TranslationProvider>
         );

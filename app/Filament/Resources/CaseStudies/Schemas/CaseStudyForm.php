@@ -30,6 +30,7 @@ class CaseStudyForm
                             ->default(false),
                         FileUpload::make('cover')
                             ->image()
+                            ->acceptedFileTypes(['image/jpeg', 'image/png', 'image/webp', 'image/gif'])
                             ->directory('case_studies')
                             ->maxSize(2048)
                             ->columnSpanFull(),

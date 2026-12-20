@@ -2589,7 +2589,7 @@ export default function Home({
                               alt={client.name || 'Partner'}
                               width="140"
                               height="48"
-                              loading="eager"
+                              loading="lazy"
                               decoding="async"
                               style={{
                                 height: logoHeight,

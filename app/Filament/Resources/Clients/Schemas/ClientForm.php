@@ -35,6 +35,7 @@ class ClientForm
                         FileUpload::make('image')
                             ->label('Client Logo (optional)')
                             ->image()
+                            ->acceptedFileTypes(['image/jpeg', 'image/png', 'image/webp', 'image/gif'])
                             ->directory('clients')
                             ->maxSize(1024),
                     ]),

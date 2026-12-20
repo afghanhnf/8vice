@@ -30,10 +30,12 @@ class FormController extends Controller
             'name' => 'nullable|string|max:255',
         ]);
 
-        $subscriber = Subscriber::updateOrCreate(
+        $cleanName = !empty($validated['name']) ? trim(strip_tags((string) $validated['name'])) : null;
+
+        Subscriber::updateOrCreate(
             ['email' => strtolower(trim($validated['email']))],
             [
-                'name' => !empty($validated['name']) ? trim($validated['name']) : null,
+                'name' => $cleanName !== '' ? $cleanName : null,
                 'ip_address' => $request->ip(),
                 'message' => 'Footer Newsletter (' . strtoupper(app()->getLocale()) . ')',
             ]
@@ -46,7 +48,7 @@ class FormController extends Controller
         };
 
         if ($request->wantsJson() && !$request->header('X-Inertia')) {
-            return response()->json(['message' => $msg, 'subscriber' => $subscriber]);
+            return response()->json(['message' => $msg, 'status' => 'subscribed']);
         }
 
         return back()->with('success', $msg);
@@ -60,18 +62,20 @@ class FormController extends Controller
             'name' => 'required|string|max:255',
             'email' => 'required|email|max:255',
             'company' => 'nullable|string|max:255',
-            'phone' => 'nullable|string|max:50',
+            'phone' => ['nullable', 'string', 'max:50', 'regex:/^[0-9+\-\s().]{5,30}$/'],
             'subject' => 'nullable|string|max:255',
-            'message' => 'required|string',
+            'message' => 'required|string|max:5000',
         ]);
 
         ContactMessage::create([
-            'name' => $validated['name'],
-            'email' => $validated['email'],
-            'company' => $validated['company'] ?? null,
-            'phone' => $validated['phone'] ?? null,
-            'subject' => $validated['subject'] ?? 'Consultancy',
-            'message' => $validated['message'],
+            'name' => trim(strip_tags((string) $validated['name'])),
+            'email' => strtolower(trim((string) $validated['email'])),
+            'company' => isset($validated['company']) ? trim(strip_tags((string) $validated['company'])) : null,
+            'phone' => isset($validated['phone']) ? trim((string) $validated['phone']) : null,
+            'subject' => isset($validated['subject']) && trim((string) $validated['subject']) !== ''
+                ? trim(strip_tags((string) $validated['subject']))
+                : 'Consultancy',
+            'message' => trim(strip_tags((string) $validated['message'])),
             'ip_address' => $request->ip(),
         ]);
 
@@ -86,16 +90,16 @@ class FormController extends Controller
             'name' => 'required|string|max:255',
             'company' => 'nullable|string|max:255',
             'email' => 'required|email|max:255',
-            'learn' => 'required|string',
+            'learn' => 'required|string|max:5000',
             'format' => 'required|in:onsite,hybrid,online',
         ]);
 
         ContactMessage::create([
-            'name' => $validated['name'],
-            'email' => $validated['email'],
-            'company' => $validated['company'] ?? null,
+            'name' => trim(strip_tags((string) $validated['name'])),
+            'email' => strtolower(trim((string) $validated['email'])),
+            'company' => isset($validated['company']) ? trim(strip_tags((string) $validated['company'])) : null,
             'subject' => 'Training (' . ucfirst($validated['format']) . ')',
-            'message' => $validated['learn'],
+            'message' => trim(strip_tags((string) $validated['learn'])),
             'ip_address' => $request->ip(),
         ]);
 
@@ -108,7 +112,7 @@ class FormController extends Controller
 
         // Normalize linkedin URL if provided without protocol
         if ($request->filled('linkedin')) {
-            $linkedin = trim($request->input('linkedin'));
+            $linkedin = trim((string) $request->input('linkedin'));
             if ($linkedin !== '' && !preg_match('~^https?://~i', $linkedin)) {
                 $request->merge(['linkedin' => 'https://' . $linkedin]);
             }
@@ -119,7 +123,8 @@ class FormController extends Controller
         if ($careerId === 'open' || $careerId === '' || $careerId === null) {
             $careerId = null;
         } elseif (!is_numeric($careerId)) {
-            $matched = \App\Models\Career::where('title', 'LIKE', '%' . $careerId . '%')->first();
+            $escaped = addcslashes((string) $careerId, '%_\\');
+            $matched = \App\Models\Career::where('title', 'LIKE', '%' . $escaped . '%')->first();
             $careerId = $matched ? $matched->id : null;
         }
         $request->merge(['career_id' => $careerId]);
@@ -128,17 +133,17 @@ class FormController extends Controller
             'career_id' => 'nullable|exists:careers,id',
             'name' => 'required|string|max:255',
             'email' => 'required|email|max:255',
-            'linkedin' => 'nullable|url|max:255',
+            'linkedin' => 'nullable|url:http,https|max:255',
             'cv' => 'required|file|mimes:pdf,doc,docx|max:5120', // Max 5MB
         ]);
 
-        $cvPath = $request->file('cv')->store('cvs', 'public');
+        $cvPath = $request->file('cv')->store('cvs', 'local');
 
         JobApplication::create([
             'career_id' => $validated['career_id'],
-            'name' => $validated['name'],
-            'email' => $validated['email'],
-            'linkedin' => $validated['linkedin'],
+            'name' => trim(strip_tags((string) $validated['name'])),
+            'email' => strtolower(trim((string) $validated['email'])),
+            'linkedin' => $validated['linkedin'] ?? null,
             'cv_path' => $cvPath,
             'ip_address' => $request->ip(),
         ]);

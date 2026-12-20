@@ -135,7 +135,7 @@ export async function preloadTranslation(locale) {
   return loadedDictionaries[code];
 }
 
-export function TranslationProvider({ children, initialLang, initialDict }) {
+export function TranslationProvider({ children, initialLang, initialDict, deferLoad = false }) {
   const [lang, setLang] = useState(() => initialLang || detectPathnameLang());
   const [dictVersion, setDictVersion] = useState(0);
 
@@ -144,22 +144,60 @@ export function TranslationProvider({ children, initialLang, initialDict }) {
   }
 
   useEffect(() => {
+    let idleHandle = null;
+    let timeoutHandle = null;
+    let cancelled = false;
+
+    const loadActiveDict = () => {
+      if (cancelled || loadedDictionaries[lang]) return;
+      preloadTranslation(lang).then(() => {
+        if (!cancelled) setDictVersion((v) => v + 1);
+      });
+    };
+
+    let skippedInitialNavigate = false;
     const syncLang = async () => {
       const next = detectPathnameLang();
+      if (deferLoad && !skippedInitialNavigate && next === lang) {
+        skippedInitialNavigate = true;
+        return;
+      }
       if (!loadedDictionaries[next]) {
         await preloadTranslation(next);
-        setDictVersion((v) => v + 1);
+        if (!cancelled) setDictVersion((v) => v + 1);
       }
-      setLang(next);
+      if (!cancelled) setLang(next);
     };
 
     if (!loadedDictionaries[lang]) {
-      preloadTranslation(lang).then(() => setDictVersion((v) => v + 1));
+      if (deferLoad) {
+        const scheduleIdle = () => {
+          timeoutHandle = setTimeout(() => {
+            if ('requestIdleCallback' in window) {
+              idleHandle = window.requestIdleCallback(loadActiveDict, { timeout: 2500 });
+            } else {
+              loadActiveDict();
+            }
+          }, 3000);
+        };
+        if (document.readyState === 'complete') {
+          scheduleIdle();
+        } else {
+          window.addEventListener('load', scheduleIdle, { once: true });
+        }
+      } else {
+        loadActiveDict();
+      }
     }
 
     const removeListener = router.on('navigate', syncLang);
-    return removeListener;
-  }, [lang]);
+    return () => {
+      cancelled = true;
+      if (timeoutHandle) clearTimeout(timeoutHandle);
+      if (idleHandle && 'cancelIdleCallback' in window) window.cancelIdleCallback(idleHandle);
+      removeListener();
+    };
+  }, [lang, deferLoad]);
 
   const t = (key) => {
     const keys = key.split('.');

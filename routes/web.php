@@ -20,6 +20,9 @@ Route::get('/sitemap-id.xml', fn() => app(SitemapController::class)->lang('id'))
 Route::get('/sitemap-cn.xml', fn() => app(SitemapController::class)->lang('cn'));
 Route::get('/llms.txt', [AgenticController::class, 'llmsTxt']);
 Route::get('/llms-full.txt', [AgenticController::class, 'llmsFullTxt']);
+Route::get('/.well-known/ard.json', [AgenticController::class, 'ardJson']);
+Route::get('/.well-known/skills/8vice-advisory.md', [AgenticController::class, 'skillAdvisoryMd']);
+Route::get('/.well-known/skills/8vice-search.md', [AgenticController::class, 'skillSearchMd']);
 Route::get('/robots.txt', function () {
     $baseUrl = SitemapController::getBaseUrl();
     $content = implode("\n", [
@@ -34,6 +37,7 @@ Route::get('/robots.txt', function () {
         'Disallow: /api/',
         '',
         "# LLMs Context: {$baseUrl}/llms.txt",
+        "Agentmap: {$baseUrl}/.well-known/ard.json",
         "Sitemap: {$baseUrl}/sitemap.xml",
         '',
     ]);
@@ -41,12 +45,23 @@ Route::get('/robots.txt', function () {
     return response($content, 200, ['Content-Type' => 'text/plain; charset=UTF-8']);
 });
 
-Route::get('/api/search', [SearchController::class, 'index']);
+Route::get('/api/search', [SearchController::class, 'index'])
+    ->middleware('throttle:60,1');
 
-// Serve uploaded storage assets reliably even when host symlinks are missing or blocked
+// Serve uploaded public storage assets reliably while blocking private paths & unsafe file types
 Route::get('/storage/{path}', function (string $path) {
     $clean = ltrim(str_replace('\\', '/', $path), '/');
-    if ($clean === '' || str_contains($clean, '..')) {
+    if ($clean === '' || str_contains($clean, '..') || str_contains($clean, "\0")) {
+        abort(404);
+    }
+
+    if (preg_match('#^(cvs|research-papers)/#i', $clean)) {
+        abort(404);
+    }
+
+    $ext = strtolower(pathinfo($clean, PATHINFO_EXTENSION));
+    $allowedExtensions = ['webp', 'png', 'jpg', 'jpeg', 'gif', 'avif', 'ico', 'woff', 'woff2', 'svg'];
+    if (!in_array($ext, $allowedExtensions, true)) {
         abort(404);
     }
 
@@ -62,9 +77,15 @@ Route::get('/storage/{path}', function (string $path) {
         }
         $candidate = realpath($base . DIRECTORY_SEPARATOR . $clean);
         if ($candidate && str_starts_with($candidate, $base . DIRECTORY_SEPARATOR) && is_file($candidate)) {
-            return response()->file($candidate, [
+            $headers = [
                 'Cache-Control' => 'public, max-age=31536000',
-            ]);
+                'X-Content-Type-Options' => 'nosniff',
+            ];
+            if ($ext === 'svg') {
+                $headers['Content-Security-Policy'] = "default-src 'none'; style-src 'unsafe-inline'; sandbox";
+            }
+
+            return response()->file($candidate, $headers);
         }
     }
 
@@ -167,6 +188,7 @@ $pageRoutes = function() use ($resolveLangPrefix) {
 
         $insight = \App\Models\Insight::published()->bySlug($slug)->first();
         if ($insight) {
+            $insight->body = \App\Helpers\HtmlSanitizer::cleanTranslatable($insight->body);
             $relatedInsights = \App\Models\Insight::published()
                 ->where('id', '!=', $insight->id)
                 ->orderByRaw('cat = ? desc', [$insight->cat])
@@ -178,6 +200,11 @@ $pageRoutes = function() use ($resolveLangPrefix) {
             $seed = collect(\App\Helpers\SeedData::getInsights());
             $insight = $seed->firstWhere('slug', $slug);
             abort_unless($insight, 404);
+            if (is_object($insight) && isset($insight->body)) {
+                $insight->body = \App\Helpers\HtmlSanitizer::cleanTranslatable($insight->body);
+            } elseif (is_array($insight) && isset($insight['body'])) {
+                $insight['body'] = \App\Helpers\HtmlSanitizer::cleanTranslatable($insight['body']);
+            }
             $relatedInsights = $seed->where('slug', '!=', $slug)->take(4)->values();
         }
         return Inertia::render('ArticleDetail', [
@@ -222,12 +249,18 @@ $pageRoutes = function() use ($resolveLangPrefix) {
     Route::get('/case-study/{slug}', function ($slug) { 
         $caseStudy = \App\Models\CaseStudy::bySlug($slug)->first();
         if ($caseStudy) {
+            $caseStudy->body = \App\Helpers\HtmlSanitizer::cleanTranslatable($caseStudy->body);
             $relatedCases = \App\Models\CaseStudy::where('id', '!=', $caseStudy->id)->orderByDesc('id')->take(3)->get();
         } else {
             abort_if(\App\Models\CaseStudy::exists(), 404);
             $seed = collect(\App\Helpers\SeedData::getCaseStudies());
             $caseStudy = $seed->firstWhere('slug', $slug);
             abort_unless($caseStudy, 404);
+            if (is_object($caseStudy) && isset($caseStudy->body)) {
+                $caseStudy->body = \App\Helpers\HtmlSanitizer::cleanTranslatable($caseStudy->body);
+            } elseif (is_array($caseStudy) && isset($caseStudy['body'])) {
+                $caseStudy['body'] = \App\Helpers\HtmlSanitizer::cleanTranslatable($caseStudy['body']);
+            }
             $relatedCases = $seed->where('slug', '!=', $slug)->take(3);
         }
         return Inertia::render('CaseStudyDetail', [
@@ -240,8 +273,29 @@ $pageRoutes = function() use ($resolveLangPrefix) {
     
     Route::get('/career', function () { 
         $careers = \App\Models\Career::all();
+        if ($careers->isEmpty()) {
+            $careers = collect(\App\Helpers\SeedData::getCareers());
+        }
+        $careers = $careers->map(function ($career) {
+            if (is_object($career)) {
+                if (isset($career->reqs)) {
+                    $career->reqs = \App\Helpers\HtmlSanitizer::cleanTranslatable($career->reqs);
+                }
+                if (isset($career->description)) {
+                    $career->description = \App\Helpers\HtmlSanitizer::cleanTranslatable($career->description);
+                }
+            } elseif (is_array($career)) {
+                if (isset($career['reqs'])) {
+                    $career['reqs'] = \App\Helpers\HtmlSanitizer::cleanTranslatable($career['reqs']);
+                }
+                if (isset($career['description'])) {
+                    $career['description'] = \App\Helpers\HtmlSanitizer::cleanTranslatable($career['description']);
+                }
+            }
+            return $career;
+        });
         return Inertia::render('Career', [
-            'careers' => $careers->isEmpty() ? collect(\App\Helpers\SeedData::getCareers()) : $careers
+            'careers' => $careers
         ]); 
     });
     
@@ -272,23 +326,58 @@ Route::get('/dashboard', function () {
 */
 
 // Server-to-server webhook (CSRF-exempt via bootstrap/app.php).
-Route::post('/webhooks/sumopod', [PaymentWebhookController::class, 'handle']);
+Route::post('/webhooks/sumopod', [PaymentWebhookController::class, 'handle'])
+    ->middleware('throttle:120,1');
 
 // Buyer return pages after the payment provider redirect.
-Route::get('/payment/success', [PaymentController::class, 'success'])->name('payment.success');
-Route::get('/payment/success/{order?}', [PaymentController::class, 'success']);
-Route::get('/payment/cancel/{order?}', [PaymentController::class, 'cancel'])->name('payment.cancel');
+Route::get('/payment/success', [PaymentController::class, 'success'])
+    ->middleware('throttle:30,1')
+    ->name('payment.success');
+Route::get('/payment/success/{order?}', [PaymentController::class, 'success'])
+    ->middleware('throttle:30,1');
+Route::get('/payment/cancel/{order?}', [PaymentController::class, 'cancel'])
+    ->middleware('throttle:30,1')
+    ->name('payment.cancel');
 
 // Create a SumoPod checkout link for a research paper.
 Route::post('/insights/{slug}/checkout', [PaymentController::class, 'checkout'])
     ->middleware('throttle:10,1');
 
-// Look up paid research papers by buyer email (no login required).
+// Look up paid research papers by verified Order ID (no login required).
 Route::post('/papers/library', [PaymentController::class, 'library'])
-    ->middleware('throttle:20,1');
+    ->middleware('throttle:10,1');
 
 // Gated PDF viewer & download for a paid order.
-Route::get('/paper/download/{order}', [PaymentController::class, 'download'])->name('paper.download');
+Route::get('/paper/download/{order}', [PaymentController::class, 'download'])
+    ->middleware('throttle:30,1')
+    ->name('paper.download');
+
+Route::get('/admin/job-applications/{jobApplication}/cv', function (\App\Models\JobApplication $jobApplication) {
+    $user = auth()->user();
+    abort_unless($user && $user->canAccessPanel(\Filament\Facades\Filament::getDefaultPanel()), 403);
+
+    $raw = ltrim(str_replace('\\', '/', (string) $jobApplication->cv_path), '/');
+    abort_if($raw === '' || str_contains($raw, '..') || !str_starts_with($raw, 'cvs/'), 404);
+
+    $disk = \Illuminate\Support\Facades\Storage::disk('local')->exists($raw)
+        ? 'local'
+        : (\Illuminate\Support\Facades\Storage::disk('public')->exists($raw) ? 'public' : null);
+    abort_unless($disk !== null, 404);
+
+    $ext = strtolower(pathinfo($raw, PATHINFO_EXTENSION));
+    abort_unless(in_array($ext, ['pdf', 'doc', 'docx'], true), 404);
+
+    $abs = \Illuminate\Support\Facades\Storage::disk($disk)->path($raw);
+    $disposition = $ext === 'pdf' ? 'inline' : 'attachment';
+    $safeName = (\Illuminate\Support\Str::slug($jobApplication->name ?: 'applicant') ?: 'applicant') . '-cv.' . $ext;
+
+    return response()->file($abs, [
+        'Content-Disposition' => $disposition . '; filename="' . $safeName . '"',
+        'X-Content-Type-Options' => 'nosniff',
+        'Cache-Control' => 'no-store, private',
+        'Referrer-Policy' => 'no-referrer',
+    ]);
+})->middleware('auth')->name('admin.job-applications.cv');
 
 Route::middleware('auth')->group(function () {
     Route::get('/profile', [ProfileController::class, 'edit'])->name('profile.edit');

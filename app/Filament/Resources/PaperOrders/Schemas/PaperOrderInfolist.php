@@ -42,7 +42,7 @@ class PaperOrderInfolist
                     ->schema([
                         TextEntry::make('payment_link_url')
                             ->label('SumoPod Checkout URL')
-                            ->url(fn ($state) => $state, true)
+                            ->url(fn ($state) => \App\Helpers\HtmlSanitizer::safeUrl($state), true)
                             ->placeholder('—'),
                     ]),
             ]);

@@ -245,6 +245,7 @@ class InsightForm
                                 FileUpload::make('cover')
                                     ->label('Cover Image')
                                     ->image()
+                                    ->acceptedFileTypes(['image/jpeg', 'image/png', 'image/webp', 'image/gif'])
                                     ->directory('insights')
                                     ->maxSize(2048),
                             ]),

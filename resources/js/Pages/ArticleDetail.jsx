@@ -725,7 +725,7 @@ export default function ArticleDetail({ insight, relatedInsights = [] }) {
                                     className="ad-paywall-btn ad-paywall-btn--secondary"
                                     onClick={() => handlePaperRedirectOrCheckout('library')}
                                   >
-                                    <span>📂 {isCn ? '已购？通过邮箱下载' : isId ? 'Sudah Pernah Beli? Akses via Email' : 'Already Purchased? Access via Email'}</span>
+                                    <span>📂 {isCn ? '已购？输入订单号下载' : isId ? 'Sudah Pernah Beli? Pakai Order ID' : 'Already Purchased? Enter Order ID'}</span>
                                   </button>
                                 </div>
 

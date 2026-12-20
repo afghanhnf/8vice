@@ -41,14 +41,14 @@ class JobApplicationsTable
 
                 TextColumn::make('linkedin')
                     ->label('LinkedIn')
-                    ->url(fn ($record) => $record->linkedin, shouldOpenInNewTab: true)
+                    ->url(fn ($record) => \App\Helpers\HtmlSanitizer::safeUrl($record->linkedin), shouldOpenInNewTab: true)
                     ->color('primary')
                     ->placeholder('-'),
 
                 TextColumn::make('cv_path')
                     ->label('CV / Resume')
                     ->formatStateUsing(fn ($state) => $state ? '📄 View CV' : '-')
-                    ->url(fn ($record) => $record->cv_path ? asset('storage/' . $record->cv_path) : null, shouldOpenInNewTab: true)
+                    ->url(fn ($record) => $record->cv_path ? route('admin.job-applications.cv', $record) : null, shouldOpenInNewTab: true)
                     ->badge()
                     ->color('success'),
 

@@ -2,14 +2,24 @@
 
 namespace App\Models;
 
-use Illuminate\Database\Eloquent\Model;
+use App\Helpers\HtmlSanitizer;
 use App\Models\Traits\Translatable;
+use Illuminate\Database\Eloquent\Model;
 
 class Insight extends Model
 {
     use Translatable;
 
     protected $guarded = [];
+
+    protected static function booted(): void
+    {
+        static::saving(function (Insight $insight): void {
+            if ($insight->body !== null) {
+                $insight->body = HtmlSanitizer::cleanTranslatable($insight->body);
+            }
+        });
+    }
 
     protected $casts = [
         't' => 'array',

@@ -1,8 +1,10 @@
 <IfModule mod_rewrite.c>
     RewriteEngine On
 
+    # Allow .well-known discovery files (ARD manifest, ACME/AutoSSL, etc.)
+    RewriteCond %{REQUEST_URI} !^/\.well-known/
     # Prevent direct access to sensitive dot files and database
-    RewriteRule ^(^\.|database|storage/logs) - [F,L]
+    RewriteRule ^(\.|database|storage/logs) - [F,L]
 
     # Route all requests to the Laravel public/ directory
     RewriteCond %{REQUEST_URI} !^/public/

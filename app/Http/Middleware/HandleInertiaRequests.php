@@ -95,7 +95,45 @@ class HandleInertiaRequests extends Middleware
         $footerInsights = [];
         try {
             $siteSettings = \App\Models\SiteSetting::first();
-            $pageSeos = \App\Models\PageSeo::all()
+            if ($siteSettings) {
+                $siteSettings->makeHidden([
+                    'google_search_console',
+                    'google_analytics',
+                    'google_tag_manager',
+                    'meta_pixels',
+                ]);
+                if ($siteSettings->privacy_policy !== null) {
+                    $siteSettings->privacy_policy = \App\Helpers\HtmlSanitizer::cleanTranslatable($siteSettings->privacy_policy);
+                }
+                if ($siteSettings->terms_of_service !== null) {
+                    $siteSettings->terms_of_service = \App\Helpers\HtmlSanitizer::cleanTranslatable($siteSettings->terms_of_service);
+                }
+            }
+            $cleanSeoPath = trim((string) preg_replace('#^(?:id|cn)(?:/|$)#', '', trim($request->path(), '/')), '/');
+            $firstSegment = strtolower(explode('/', $cleanSeoPath)[0] ?? '');
+            $activePageCode = match ($firstSegment) {
+                '' => 'home',
+                'home-2' => 'home',
+                'about' => 'about',
+                'services' => 'services',
+                'gateway' => 'gateway',
+                'industries' => 'industries',
+                'insights', 'article', 'articles' => 'article',
+                'case-study', 'case-studies' => 'case_study',
+                'client', 'clients' => 'client',
+                'contact' => 'contact',
+                'career', 'careers' => 'career',
+                'training' => 'training',
+                'consultancy' => 'consultancy',
+                'market-intelligence' => 'market_intelligence',
+                'social-impact' => 'social_impact',
+                default => null,
+            };
+            $seoQuery = \App\Models\PageSeo::query();
+            if ($activePageCode !== null) {
+                $seoQuery->where('page_code', $activePageCode);
+            }
+            $pageSeos = $seoQuery->get()
                 ->map(function ($seo) {
                     $arr = $seo->toArray();
                     return [

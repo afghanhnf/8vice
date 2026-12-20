@@ -21,7 +21,20 @@ export default function PaymentSuccess({ order = null }) {
 
   const [current, setCurrent] = useState(order);
   const isPaid = current?.status === 'completed';
+  const isAuthorized = current?.authorized !== false;
   const [polling, setPolling] = useState(false);
+  const [copiedId, setCopiedId] = useState(false);
+
+  const copyOrderId = async () => {
+    if (!current?.order_id) return;
+    try {
+      await navigator.clipboard.writeText(current.order_id);
+      setCopiedId(true);
+      setTimeout(() => setCopiedId(false), 2400);
+    } catch {
+      // Clipboard fallback ignored
+    }
+  };
 
   const refresh = () => {
     setPolling(true);
@@ -65,10 +78,10 @@ export default function PaymentSuccess({ order = null }) {
           </p>
 
           {current && (
-            <div style={{ background: 'rgba(255,255,255,0.04)', border: '1px solid rgba(255,255,255,0.08)', borderRadius: '12px', padding: '16px', marginBottom: '22px' }}>
-              <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '8px', fontSize: '13px', color: 'rgba(255,255,255,0.6)' }}>
+            <div style={{ background: 'rgba(255,255,255,0.04)', border: '1px solid rgba(255,255,255,0.08)', borderRadius: '12px', padding: '16px', marginBottom: '16px' }}>
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '8px', fontSize: '13px', color: 'rgba(255,255,255,0.6)' }}>
                 <span>{isCn ? '订单号' : isId ? 'Nomor Pesanan' : 'Order ID'}</span>
-                <span style={{ color: '#fff', fontWeight: 600 }}>{current.order_id}</span>
+                <span style={{ color: '#fff', fontWeight: 700, fontFamily: 'ui-monospace, SFMono-Regular, Menlo, monospace', letterSpacing: '0.04em' }}>{current.order_id}</span>
               </div>
               {getTitle(current.insight_title, lang) && (
                 <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '8px', fontSize: '13px', color: 'rgba(255,255,255,0.6)' }}>
@@ -83,8 +96,54 @@ export default function PaymentSuccess({ order = null }) {
             </div>
           )}
 
+          {current?.order_id && (
+            <div
+              role="alert"
+              style={{
+                background: 'rgba(245, 158, 11, 0.1)',
+                border: '1px solid rgba(245, 158, 11, 0.42)',
+                borderRadius: '12px',
+                padding: '14px 16px',
+                marginBottom: '22px',
+                color: '#FDE68A',
+                fontSize: '13px',
+                lineHeight: 1.55,
+              }}
+            >
+              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '10px', marginBottom: '6px' }}>
+                <strong style={{ color: '#FEF3C7', fontSize: '13.5px' }}>
+                  ⚠ {isCn ? '请保存或截图您的订单号' : isId ? 'Catat atau Screenshot Order ID Anda!' : 'Save or Screenshot Your Order ID!'}
+                </strong>
+                <button
+                  type="button"
+                  onClick={copyOrderId}
+                  style={{
+                    background: 'rgba(245, 158, 11, 0.22)',
+                    border: '1px solid rgba(245, 158, 11, 0.55)',
+                    color: '#FEF3C7',
+                    borderRadius: '7px',
+                    padding: '4px 10px',
+                    fontSize: '12px',
+                    fontWeight: 700,
+                    cursor: 'pointer',
+                    whiteSpace: 'nowrap',
+                  }}
+                >
+                  {copiedId ? (isCn ? '✓ 已复制' : isId ? '✓ Tersalin' : '✓ Copied') : (isCn ? '复制订单号' : isId ? 'Salin Order ID' : 'Copy Order ID')}
+                </button>
+              </div>
+              <div>
+                {isCn
+                  ? `如链接遗失或需要重下 PDF，请前往 8vice Insights 页面点击“已有购买记录”，输入订单号 ${current.order_id} 即可免费再次下载。`
+                  : isId
+                  ? `Jika link hilang atau file bermasalah, buka halaman Insights lalu klik "Sudah Pernah Beli? Pakai Order ID" dan masukkan ${current.order_id} untuk mengunduh ulang gratis tanpa login.`
+                  : `If you lose this link later, open Insights → "Already Purchased? Use Order ID" and enter ${current.order_id} to re-download anytime without login.`}
+              </div>
+            </div>
+          )}
+
           <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
-            {isPaid && current?.view_url && (
+            {isPaid && isAuthorized && current?.view_url && (
               <a
                 href={current.view_url}
                 style={{ display: 'block', textAlign: 'center', background: '#E63946', color: '#fff', textDecoration: 'none', padding: '14px 18px', borderRadius: '10px', fontWeight: 700 }}
@@ -93,7 +152,7 @@ export default function PaymentSuccess({ order = null }) {
               </a>
             )}
 
-            {isPaid && current?.download_url && (
+            {isPaid && isAuthorized && current?.download_url && (
               <a
                 href={current.download_url}
                 download
@@ -101,6 +160,16 @@ export default function PaymentSuccess({ order = null }) {
               >
                 ⬇ {isCn ? '直接下载 PDF 文件' : isId ? 'Unduh Langsung (.PDF)' : 'Direct Download (.PDF)'}
               </a>
+            )}
+
+            {isPaid && !isAuthorized && (
+              <div style={{ background: 'rgba(255,255,255,0.04)', border: '1px solid rgba(255,255,255,0.12)', borderRadius: '10px', padding: '12px 14px', fontSize: '13px', color: 'rgba(255,255,255,0.75)', textAlign: 'center' }}>
+                {isCn
+                  ? '为了保护付费文档安全，请从原始支付回执链接打开，或在 8vice Insights 页面输入您的订单号验证下载。'
+                  : isId
+                  ? 'Untuk keamanan akses, buka tautan langsung dari bukti pembayaran asli atau masukkan Order ID Anda di halaman Insights.'
+                  : 'For security, open the original payment receipt link or enter your Order ID on the Insights page to access your PDF.'}
+              </div>
             )}
 
             {!isPaid && (

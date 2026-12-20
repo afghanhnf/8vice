@@ -1200,7 +1200,7 @@ export default function Article({ insights = [], pageContent = null }) {
                           onClick={() => openLibrary(flagshipPaper)}
                           className="ins-research-btn ins-research-btn--locked"
                         >
-                          <span>📂 {isCn ? '已购？通过邮箱下载' : isId ? 'Sudah Pernah Beli? Cek Email' : 'Already Purchased? Use Email'}</span>
+                          <span>📂 {isCn ? '已购？输入订单号下载' : isId ? 'Sudah Pernah Beli? Pakai Order ID' : 'Already Purchased? Enter Order ID'}</span>
                         </button>
                       </div>
                     </div>

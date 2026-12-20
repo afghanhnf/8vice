@@ -13,6 +13,39 @@ export default function Footer() {
   const isCn = lang === 'cn';
   const [activeLegalModal, setActiveLegalModal] = useState(null); // 'privacy' | 'terms' | null
   const [subAlert, setSubAlert] = useState(null); // { type: 'success' | 'error', text: string }
+  const [shouldLoadChat, setShouldLoadChat] = useState(false);
+
+  useEffect(() => {
+    if (shouldLoadChat || typeof window === 'undefined') return undefined;
+    let timeoutId = null;
+    let idleId = null;
+    const events = ['pointerdown', 'keydown', 'scroll', 'touchstart'];
+    const triggerLoad = () => {
+      setShouldLoadChat(true);
+      events.forEach((ev) => window.removeEventListener(ev, triggerLoad));
+    };
+    events.forEach((ev) => window.addEventListener(ev, triggerLoad, { once: true, passive: true }));
+    const schedule = () => {
+      timeoutId = setTimeout(() => {
+        if ('requestIdleCallback' in window) {
+          idleId = window.requestIdleCallback(triggerLoad, { timeout: 2500 });
+        } else {
+          triggerLoad();
+        }
+      }, 3500);
+    };
+    if (document.readyState === 'complete') {
+      schedule();
+    } else {
+      window.addEventListener('load', schedule, { once: true });
+    }
+    return () => {
+      events.forEach((ev) => window.removeEventListener(ev, triggerLoad));
+      window.removeEventListener('load', schedule);
+      if (timeoutId) clearTimeout(timeoutId);
+      if (idleId && 'cancelIdleCallback' in window) window.cancelIdleCallback(idleId);
+    };
+  }, [shouldLoadChat]);
 
   const { data, setData, post, processing, errors, reset, clearErrors } = useForm({
     email: '',
@@ -687,9 +720,11 @@ export default function Footer() {
         document.body
       )}
 
-      <Suspense fallback={null}>
-        <ChatFloatingWidget />
-      </Suspense>
+      {shouldLoadChat && (
+        <Suspense fallback={null}>
+          <ChatFloatingWidget />
+        </Suspense>
+      )}
 
       {/* Floating Newsletter Toast Alert */}
       {subAlert && typeof document !== 'undefined' && createPortal(

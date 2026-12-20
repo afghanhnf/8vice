@@ -10,7 +10,20 @@ class MediaLibrary extends Model
 {
     use Translatable;
 
-    protected $guarded = [];
+    protected $fillable = [
+        'title',
+        'file_path',
+        'file_name',
+        'file_size',
+        'dimensions',
+        'mime_type',
+        'alt_text',
+        'caption',
+        'category',
+        'model_type',
+        'model_id',
+        'model_field',
+    ];
 
     protected $casts = [
         'alt_text' => 'array',
@@ -42,7 +55,24 @@ class MediaLibrary extends Model
      */
     public function syncToLinkedModel(string $newFilePath): void
     {
-        if ($this->model_type && $this->model_id && $this->model_field && class_exists($this->model_type)) {
+        $allowed = [
+            PageSeo::class => ['og_image'],
+            Insight::class => ['cover'],
+            HeroBanner::class => ['image'],
+            CaseStudy::class => ['cover', 'image'],
+            Client::class => ['image'],
+            Profile::class => ['image'],
+            SiteSetting::class => ['default_og_image', 'wechat_qr'],
+        ];
+
+        if (
+            $this->model_type
+            && $this->model_id
+            && $this->model_field
+            && isset($allowed[$this->model_type])
+            && in_array($this->model_field, $allowed[$this->model_type], true)
+            && class_exists($this->model_type)
+        ) {
             try {
                 $model = $this->model_type::find($this->model_id);
                 if ($model) {

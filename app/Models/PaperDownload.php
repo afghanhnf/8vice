@@ -7,7 +7,11 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class PaperDownload extends Model
 {
-    protected $guarded = [];
+    protected $fillable = [
+        'paper_order_id',
+        'ip_address',
+        'user_agent',
+    ];
 
     public function order(): BelongsTo
     {

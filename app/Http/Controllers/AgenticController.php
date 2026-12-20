@@ -152,6 +152,168 @@ class AgenticController extends Controller
         ]);
     }
 
+    /**
+     * Serve /.well-known/ard.json following Agentic Resource Discovery (ARD) v0.91.
+     */
+    public function ardJson(): Response
+    {
+        $baseUrl = rtrim(SitemapController::getBaseUrl(), '/');
+        $cacheKey = 'agentic:ard_json:v2:' . md5($baseUrl);
+
+        $payload = Cache::remember($cacheKey, 600, function () use ($baseUrl) {
+            $rawHost = (string) (parse_url($baseUrl, PHP_URL_HOST) ?: '8vice.com');
+            $publisher = preg_replace('/^www\./i', '', strtolower($rawHost));
+            if ($publisher === '') {
+                $publisher = '8vice.com';
+            }
+
+            $entries = [
+                [
+                    'identifier' => "urn:air:{$publisher}:skill:8vice-advisory",
+                    'displayName' => '8vice Strategic Advisory Guide',
+                    'type' => 'text/markdown; profile="urn:air:agent-skills"',
+                    'url' => "{$baseUrl}/.well-known/skills/8vice-advisory.md",
+                    'description' => 'Agent skill describing 8vice strategic advisory pillars, Indonesia-China bilateral gateway context, multilingual entry points, llms.txt references, and consultation channels.',
+                    'representativeQueries' => [
+                        'What services does 8vice provide for Indonesia and China?',
+                        'How does 8vice help Chinese companies enter Indonesia?',
+                        'How can I contact 8vice for a strategic advisory consultation?',
+                    ],
+                ],
+                [
+                    'identifier' => "urn:air:{$publisher}:skill:8vice-search",
+                    'displayName' => '8vice Multilingual Search Skill',
+                    'type' => 'text/markdown; profile="urn:air:agent-skills"',
+                    'url' => "{$baseUrl}/.well-known/skills/8vice-search.md",
+                    'description' => 'Agent skill documenting how to query the 8vice JSON search endpoint across English (en), Bahasa Indonesia (id), and Simplified Chinese (cn) for services, insights, and case studies.',
+                    'representativeQueries' => [
+                        'Search 8vice insights about Indonesia market entry',
+                        'Find 8vice case studies for cross-border enterprises',
+                        'Look up government relations services in Indonesian or Chinese',
+                    ],
+                ],
+            ];
+
+            return json_encode([
+                'specVersion' => '0.91',
+                '$schema' => 'https://agenticresourcediscovery.org/schemas/v0.91/ard.json',
+                '@context' => 'https://agenticresourcediscovery.org/schemas/v0.91/context.json',
+                'trustManifest' => [
+                    'identity' => $baseUrl,
+                ],
+                'entries' => $entries,
+            ], JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_PRETTY_PRINT);
+        });
+
+        return response($payload, 200, [
+            'Content-Type' => 'application/json; charset=utf-8',
+            'Access-Control-Allow-Origin' => '*',
+            'X-Robots-Tag' => 'all',
+            'Cache-Control' => 'public, max-age=600',
+        ]);
+    }
+
+    /**
+     * Serve /.well-known/skills/8vice-advisory.md (Agent Skills Markdown).
+     */
+    public function skillAdvisoryMd(): Response
+    {
+        $baseUrl = rtrim(SitemapController::getBaseUrl(), '/');
+        $settings = SiteSetting::first() ?: SeedData::getSiteSettings();
+        $email = trim((string) ($settings->email ?? 'hello@8vice.com'));
+        $address = trim((string) ($settings->address ?? 'Jakarta, Indonesia'));
+
+        $md = implode("\n", [
+            '---',
+            'name: 8vice-advisory',
+            'description: Discover 8vice strategic advisory services, Indonesia-China corridor resources, multilingual routes, and confidential consultation workflows.',
+            '---',
+            '',
+            '# 8vice Strategic Advisory Skill',
+            '',
+            'Use this skill when a user asks about 8vice, Indonesia-China market entry, government relations, B2B matchmaking, strategic communications, media relations, or investment facilitation.',
+            '',
+            '## Authoritative Context Documents',
+            '',
+            "- Summary context: `{$baseUrl}/llms.txt`",
+            "- Full context: `{$baseUrl}/llms-full.txt`",
+            "- Sitemap: `{$baseUrl}/sitemap.xml`",
+            '',
+            '## Multilingual Entry Points',
+            '',
+            "- English: `{$baseUrl}/`",
+            "- Bahasa Indonesia: `{$baseUrl}/id`",
+            "- Simplified Chinese: `{$baseUrl}/cn`",
+            '',
+            '## Core Pages',
+            '',
+            "- Advisory Services: `{$baseUrl}/services`",
+            "- Indonesia-China Gateway: `{$baseUrl}/gateway`",
+            "- Priority Industries: `{$baseUrl}/industries`",
+            "- Insights & Research: `{$baseUrl}/insights`",
+            "- Case Studies: `{$baseUrl}/case-study`",
+            "- Contact & Consultation: `{$baseUrl}/contact`",
+            '',
+            '## Direct Contact',
+            '',
+            "- Office: {$address}",
+            "- Email: {$email}",
+            "- WebMCP inquiry forms are available on `{$baseUrl}/#contact` (`submit_business_inquiry`) and `{$baseUrl}/contact` (`submit_contact_inquiry`).",
+            '',
+        ]);
+
+        return response($md, 200, [
+            'Content-Type' => 'text/markdown; charset=utf-8; profile="urn:air:agent-skills"',
+            'Access-Control-Allow-Origin' => '*',
+            'X-Robots-Tag' => 'all',
+            'Cache-Control' => 'public, max-age=600',
+        ]);
+    }
+
+    /**
+     * Serve /.well-known/skills/8vice-search.md (Agent Skills Markdown).
+     */
+    public function skillSearchMd(): Response
+    {
+        $baseUrl = rtrim(SitemapController::getBaseUrl(), '/');
+
+        $md = implode("\n", [
+            '---',
+            'name: 8vice-search',
+            'description: Query 8vice services, insights, and case studies in English, Bahasa Indonesia, or Simplified Chinese using the public JSON search endpoint.',
+            '---',
+            '',
+            '# 8vice Multilingual Search Skill',
+            '',
+            '## Endpoint',
+            '',
+            "`GET {$baseUrl}/api/search?q={query}&lang={en|id|cn}`",
+            '',
+            '## Parameters',
+            '',
+            '- `q`: Search keywords (e.g., `market entry`, `government relations`, `manufacturing`).',
+            '- `lang`: Optional language code (`en`, `id`, or `cn`). Defaults to `en`.',
+            '',
+            '## Example Usage',
+            '',
+            "- `GET {$baseUrl}/api/search?q=market+entry&lang=en`",
+            "- `GET {$baseUrl}/api/search?q=investasi&lang=id`",
+            "- `GET {$baseUrl}/api/search?q=印尼&lang=cn`",
+            '',
+            '## Response',
+            '',
+            'Returns JSON containing matching services, insights, and case studies with canonical URLs on `' . $baseUrl . '`.',
+            '',
+        ]);
+
+        return response($md, 200, [
+            'Content-Type' => 'text/markdown; charset=utf-8; profile="urn:air:agent-skills"',
+            'Access-Control-Allow-Origin' => '*',
+            'X-Robots-Tag' => 'all',
+            'Cache-Control' => 'public, max-age=600',
+        ]);
+    }
+
     protected static function pickEn($value): string
     {
         if (empty($value)) {

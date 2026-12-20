@@ -7,7 +7,20 @@ use Illuminate\Http\Request;
 
 class TrafficLog extends Model
 {
-    protected $guarded = [];
+    protected $fillable = [
+        'url',
+        'path',
+        'page_name',
+        'content_type',
+        'content_id',
+        'ip_address',
+        'user_agent',
+        'device',
+        'browser',
+        'platform',
+        'referer',
+        'session_id',
+    ];
 
     /**
      * Parse User Agent and record a page view.

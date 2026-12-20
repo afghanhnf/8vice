@@ -25,7 +25,7 @@ class TopPagesWidget extends BaseWidget
                     ->label('Page')
                     ->weight('bold')
                     ->description(fn ($record) => $record->path)
-                    ->url(fn ($record) => url($record->path), true),
+                    ->url(fn ($record) => \App\Helpers\HtmlSanitizer::safeUrl($record->path, true) ? url($record->path) : null, true),
 
                 TextColumn::make('views_count')
                     ->label('Pageviews')

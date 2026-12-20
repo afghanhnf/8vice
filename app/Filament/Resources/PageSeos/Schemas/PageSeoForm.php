@@ -132,6 +132,8 @@ class PageSeoForm
                                     ->label('OpenGraph Social Share Image (1200x630 px)')
                                     ->directory('seo')
                                     ->image()
+                                    ->acceptedFileTypes(['image/jpeg', 'image/png', 'image/webp', 'image/gif'])
+                                    ->maxSize(5120)
                                     ->helperText('Upload a 1200x630 banner image for link previews. Supports WebP, PNG, JPG.')
                                     ->columnSpanFull(),
                                 Select::make('og_type')

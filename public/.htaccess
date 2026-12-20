@@ -5,6 +5,12 @@
 
     RewriteEngine On
 
+    # Allow .well-known discovery files, block other sensitive dotfiles & config files
+    RewriteCond %{REQUEST_URI} !^/\.well-known/
+    RewriteRule (^|/)\. - [F,L]
+    RewriteRule \.(env|sqlite|sql|bak|log)$ - [F,L]
+    RewriteRule ^composer\.(json|lock)$ - [F,L]
+
     # Handle Authorization Header
     RewriteCond %{HTTP:Authorization} .
     RewriteRule .* - [E=HTTP_AUTHORIZATION:%{HTTP:Authorization}]

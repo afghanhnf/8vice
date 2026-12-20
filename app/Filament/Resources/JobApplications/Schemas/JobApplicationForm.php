@@ -38,8 +38,10 @@ class JobApplicationForm
                             ->maxLength(255),
                         FileUpload::make('cv_path')
                             ->label('CV / Resume')
-                            ->disk('public')
+                            ->disk('local')
                             ->directory('cvs')
+                            ->acceptedFileTypes(['application/pdf', 'application/msword', 'application/vnd.openxmlformats-officedocument.wordprocessingml.document'])
+                            ->maxSize(5120)
                             ->downloadable()
                             ->openable()
                             ->columnSpanFull(),

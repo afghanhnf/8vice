@@ -83,6 +83,7 @@ class IndustryCoverageForm
                         FileUpload::make('image')
                             ->label('Industry Backdrop Image')
                             ->image()
+                            ->acceptedFileTypes(['image/jpeg', 'image/png', 'image/webp', 'image/gif'])
                             ->directory('industries')
                             ->maxSize(4096)
                             ->helperText('Sector hero / card photo (auto-converted to WebP).'),

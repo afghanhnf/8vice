@@ -32,6 +32,7 @@ class SiteSettingForm
                         TextInput::make('maps_link')
                             ->label('Google Maps Link')
                             ->url()
+                            ->rules(['nullable', 'url:http,https'])
                             ->maxLength(1000),
                         Tabs::make('Tagline')
                             ->columnSpanFull()
@@ -98,6 +99,8 @@ class SiteSettingForm
                             ->label('WeChat QR Code Image')
                             ->directory('settings')
                             ->image()
+                            ->acceptedFileTypes(['image/jpeg', 'image/png', 'image/webp', 'image/gif'])
+                            ->maxSize(5120)
                             ->helperText('QR code scan for instant WeChat connection (auto-converted to WebP).'),
                     ]),
 
@@ -108,18 +111,22 @@ class SiteSettingForm
                         TextInput::make('whatsapp_url')
                             ->label('WhatsApp URL')
                             ->url()
+                            ->rules(['nullable', 'url:http,https'])
                             ->maxLength(255),
                         TextInput::make('linkedin_url')
                             ->label('LinkedIn URL')
                             ->url()
+                            ->rules(['nullable', 'url:http,https'])
                             ->maxLength(255),
                         TextInput::make('instagram_url')
                             ->label('Instagram URL')
                             ->url()
+                            ->rules(['nullable', 'url:http,https'])
                             ->maxLength(255),
                         TextInput::make('youtube_url')
                             ->label('YouTube URL')
                             ->url()
+                            ->rules(['nullable', 'url:http,https'])
                             ->maxLength(255),
                     ]),
 
@@ -198,6 +205,8 @@ class SiteSettingForm
                             ->label('Global Default OG Social Share Image (1200x630 px)')
                             ->directory('seo')
                             ->image()
+                            ->acceptedFileTypes(['image/jpeg', 'image/png', 'image/webp', 'image/gif'])
+                            ->maxSize(5120)
                             ->helperText('Fallback banner used when sharing any page or dynamic article without an explicit image.')
                             ->columnSpanFull(),
                     ]),
@@ -245,18 +254,22 @@ class SiteSettingForm
                         TextInput::make('google_analytics')
                             ->label('Google Analytics Measurement ID')
                             ->placeholder('e.g., G-XXXXXXXXXX')
+                            ->regex('/^G-[A-Z0-9]{4,20}$/i')
                             ->maxLength(255),
                         TextInput::make('google_search_console')
-                            ->label('Google Search Console HTML Tag')
-                            ->placeholder('e.g., <meta name="google-site-verification" content="..." />')
+                            ->label('Google Search Console Verification Token or Meta Tag')
+                            ->placeholder('e.g., mxE9QUV2EQe_... or <meta name="google-site-verification" content="..." />')
+                            ->regex('/^(?:<meta\s+name=["\']google-site-verification["\']\s+content=["\'][A-Za-z0-9_\-]{10,120}["\']\s*\/?>|(?:google-site-verification=)?[A-Za-z0-9_\-]{10,120})$/i')
                             ->maxLength(255),
                         TextInput::make('google_tag_manager')
                             ->label('Google Tag Manager ID')
                             ->placeholder('e.g., GTM-XXXXXXX')
+                            ->regex('/^(?:GTM|G)-[A-Z0-9]{4,20}$/i')
                             ->maxLength(255),
                         TextInput::make('meta_pixels')
                             ->label('Meta Pixel ID')
                             ->placeholder('e.g., 123456789012345')
+                            ->regex('/^\d{5,25}$/')
                             ->maxLength(255),
                     ]),
             ]);

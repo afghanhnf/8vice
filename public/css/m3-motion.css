@@ -568,22 +568,19 @@
   contain-intrinsic-size: 1px 700px;
 }
 
-/* Progressive Image Lazy Loading (Blur-up to Sharp Fade) */
+/* Progressive Image Lazy Loading (Compositor-only fade) */
 img[loading="lazy"],
 .lazy-img {
   opacity: 0;
-  filter: blur(8px);
-  transform: scale(1.015);
+  transform: scale(1.01);
   transition: opacity var(--m3-duration-medium-3) var(--m3-easing-standard),
-              filter var(--m3-duration-medium-3) var(--m3-easing-standard),
               transform var(--m3-duration-medium-3) var(--m3-easing-standard) !important;
-  will-change: opacity, filter, transform;
+  will-change: opacity, transform;
 }
 
 img[loading="lazy"].is-loaded,
 .lazy-img.is-loaded {
   opacity: 1;
-  filter: blur(0);
   transform: scale(1);
 }
 

@@ -926,7 +926,7 @@ export default function Header() {
       <div className={`drawer-backdrop ${isMobileMenuOpen ? 'is-open' : ''}`} id="drawer-backdrop" onClick={() => setIsMobileMenuOpen(false)}></div>
       <aside className={`drawer ${isMobileMenuOpen ? 'is-open' : ''}`} id="drawer" aria-label="Mobile menu">
         <div className="drawer__head">
-          <Link href="/" className="logo" onClick={() => setIsMobileMenuOpen(false)}><img loading="lazy" decoding="async" src="/images/profil/8vice-logo.webp" alt="8vice" className="logo__img" width="100" height="32" /></Link>
+          <Link href="/" className="logo" onClick={() => setIsMobileMenuOpen(false)}><img loading="eager" decoding="async" src="/images/profil/8vice-logo.webp" alt="8vice" className="logo__img" width="100" height="32" /></Link>
           <button type="button" className="drawer__close" id="drawer-close" aria-label="Close menu" onClick={() => setIsMobileMenuOpen(false)}>
             <svg className="ico ico-22" viewBox="0 0 24 24"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
           </button>

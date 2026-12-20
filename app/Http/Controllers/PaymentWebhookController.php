@@ -17,6 +17,7 @@ class PaymentWebhookController extends Controller
     public function handle(Request $request)
     {
         $rawBody = $request->getContent();
+        $hasSignatureHeader = $request->hasHeader('svix-signature');
 
         $signatureValid = $this->sumopod->verifySignature(
             $rawBody,
@@ -25,15 +26,22 @@ class PaymentWebhookController extends Controller
             $request->header('svix-signature'),
         );
 
-        $tokenValid = $this->sumopod->verifyToken($request->header('X-Webhook-Token'));
-
-        if (!$signatureValid && !$tokenValid) {
-            Log::warning('SumoPod webhook rejected: invalid signature/token', [
-                'ip' => $request->ip(),
-                'has_signature' => $request->hasHeader('svix-signature'),
-                'has_token' => $request->hasHeader('X-Webhook-Token'),
-            ]);
-            return response('Invalid signature', 401);
+        // Fail closed when a Svix signature header is sent: do not fall back to a shared static token.
+        if ($hasSignatureHeader) {
+            if (!$signatureValid) {
+                Log::warning('SumoPod webhook rejected: invalid Svix signature', [
+                    'ip' => $request->ip(),
+                ]);
+                return response('Invalid signature', 401);
+            }
+        } else {
+            $tokenValid = $this->sumopod->verifyToken($request->header('X-Webhook-Token'));
+            if (!$tokenValid) {
+                Log::warning('SumoPod webhook rejected: missing/invalid credentials', [
+                    'ip' => $request->ip(),
+                ]);
+                return response('Invalid signature', 401);
+            }
         }
 
         $event = json_decode($rawBody, true);
@@ -42,7 +50,7 @@ class PaymentWebhookController extends Controller
         }
 
         $eventType = $event['event_type'] ?? null;
-        $data = $event['data'] ?? [];
+        $data = is_array($event['data'] ?? null) ? $event['data'] : [];
 
         Log::info('SumoPod webhook received', [
             'event_type' => $eventType,
@@ -54,23 +62,53 @@ class PaymentWebhookController extends Controller
             return response()->noContent();
         }
 
-        $order = $this->resolveOrder($data);
-        if (!$order) {
-            Log::warning('SumoPod webhook: order not found', ['data' => $data]);
-            // Acknowledge so SumoPod does not retry an event we can never match.
-            return response()->noContent();
-        }
+        $outcome = DB::transaction(function () use ($eventType, $data, $event) {
+            $order = $this->resolveOrderForUpdate($data);
+            if (!$order) {
+                Log::warning('SumoPod webhook: order not found', ['data' => $data]);
+                return ['status' => 204];
+            }
 
-        // A paid order must never be downgraded by a replayed or out-of-order event.
-        if ($order->isPaid() && $eventType !== 'payment.completed') {
-            Log::info('SumoPod webhook ignored: order already paid', [
-                'order_id' => $order->order_id,
-                'event_type' => $eventType,
-            ]);
-            return response()->noContent();
-        }
+            if (!empty($data['order_id']) && !empty($data['payment_id']) && !empty($order->payment_id)) {
+                if ((string) $order->payment_id !== (string) $data['payment_id']) {
+                    Log::warning('SumoPod webhook payment_id mismatch', [
+                        'order_id' => $order->order_id,
+                        'expected_payment_id' => $order->payment_id,
+                        'received_payment_id' => $data['payment_id'],
+                    ]);
+                    return ['status' => 422, 'body' => 'Payment ID mismatch'];
+                }
+            }
 
-        DB::transaction(function () use ($order, $eventType, $data, $event) {
+            // A paid order must never be downgraded by a replayed or out-of-order event.
+            if ($order->isPaid() && $eventType !== 'payment.completed') {
+                Log::info('SumoPod webhook ignored: order already paid', [
+                    'order_id' => $order->order_id,
+                    'event_type' => $eventType,
+                ]);
+                return ['status' => 204];
+            }
+
+            if ($eventType === 'payment.completed') {
+                if (isset($data['amount']) && (int) $data['amount'] !== (int) $order->amount) {
+                    Log::error('SumoPod webhook amount mismatch', [
+                        'order_id' => $order->order_id,
+                        'expected' => $order->amount,
+                        'received' => $data['amount'],
+                    ]);
+                    return ['status' => 422, 'body' => 'Amount mismatch'];
+                }
+
+                if (!empty($data['currency']) && strtoupper((string) $data['currency']) !== strtoupper((string) ($order->currency ?: 'IDR'))) {
+                    Log::error('SumoPod webhook currency mismatch', [
+                        'order_id' => $order->order_id,
+                        'expected' => $order->currency,
+                        'received' => $data['currency'],
+                    ]);
+                    return ['status' => 422, 'body' => 'Currency mismatch'];
+                }
+            }
+
             $updates = [
                 'raw_payload' => array_merge($order->raw_payload ?? [], ['webhook' => $event]),
             ];
@@ -90,22 +128,28 @@ class PaymentWebhookController extends Controller
             };
 
             $order->update($updates);
+
+            return ['status' => 204];
         });
 
-        return response()->noContent();
+        if ($outcome['status'] === 204) {
+            return response()->noContent();
+        }
+
+        return response($outcome['body'] ?? 'Rejected', $outcome['status']);
     }
 
-    protected function resolveOrder(array $data): ?PaperOrder
+    protected function resolveOrderForUpdate(array $data): ?PaperOrder
     {
         if (!empty($data['order_id'])) {
-            $order = PaperOrder::where('order_id', $data['order_id'])->first();
+            $order = PaperOrder::where('order_id', $data['order_id'])->lockForUpdate()->first();
             if ($order) {
                 return $order;
             }
         }
 
         if (!empty($data['payment_id'])) {
-            return PaperOrder::where('payment_id', $data['payment_id'])->first();
+            return PaperOrder::where('payment_id', $data['payment_id'])->lockForUpdate()->first();
         }
 
         return null;

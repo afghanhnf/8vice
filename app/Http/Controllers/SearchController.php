@@ -179,7 +179,7 @@ class SearchController extends Controller
 
     public function index(Request $request)
     {
-        $query = trim((string) $request->input('q', ''));
+        $query = mb_substr(trim((string) $request->input('q', '')), 0, 120);
         $lang = (string) $request->input('lang', app()->getLocale() ?: 'en');
         if (!in_array($lang, ['en', 'id', 'cn'], true)) {
             $lang = 'en';

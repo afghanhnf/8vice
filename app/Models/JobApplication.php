@@ -7,7 +7,14 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class JobApplication extends Model
 {
-    protected $guarded = [];
+    protected $fillable = [
+        'career_id',
+        'name',
+        'email',
+        'linkedin',
+        'cv_path',
+        'ip_address',
+    ];
 
     public function career(): BelongsTo
     {

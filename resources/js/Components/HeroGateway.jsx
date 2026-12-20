@@ -102,6 +102,57 @@ const JKT_WIN = winGrid(JKT_TOWERS, 3, 500);
 const SHA_WIN = winGrid(SHA_TOWERS, 11, 500);
 const NEAR_WIN = winGrid(SHA_NEAR, 7, 528);
 
+// Batch static rectangles into compact SVG path strings to minimize DOM nodes
+const rectPath = (items, w, h) =>
+  items.map((it) => `M${it.x} ${it.y}h${w}v${h}h-${w}z`).join('');
+
+const groupWindows = (wins, w, h) => {
+  const staticWarm = [];
+  const staticAccent = [];
+  const twinkles = [[], [], []];
+  wins.forEach((win) => {
+    if (win.twinkle) {
+      twinkles[win.k % 3].push(win);
+    } else if (win.accent) {
+      staticAccent.push(win);
+    } else {
+      staticWarm.push(win);
+    }
+  });
+  return {
+    warmD: rectPath(staticWarm, w, h),
+    accentD: rectPath(staticAccent, w, h),
+    twinkleD: twinkles.map((bucket) => rectPath(bucket, w, h)),
+  };
+};
+
+const JKT_TOWERS_D = JKT_TOWERS.map(towerPath).join(' ');
+const SHA_TOWERS_D = SHA_TOWERS.map(towerPath).join(' ');
+const SHA_MID_D = SHA_MID.map(towerPath).join(' ');
+const SHA_NEAR_D = SHA_NEAR.map(towerPath).join(' ');
+const JKT_WIN_P = groupWindows(JKT_WIN, 3, 5);
+const SHA_WIN_P = groupWindows(SHA_WIN, 3, 5);
+const NEAR_WIN_WARM_D = rectPath(NEAR_WIN.filter((w) => !w.accent), 4, 7);
+const NEAR_WIN_ACCENT_D = rectPath(NEAR_WIN.filter((w) => w.accent), 4, 7);
+const LRT_PIERS_D = [40, 170, 300, 430, 560, 690]
+  .map((x) => `M${x - 7} 640 V488 H${x - 20} V478 H${x + 20} V488 H${x + 7} V640 Z`)
+  .join(' ');
+const MAGLEV_PIERS_D = [70, 210, 350, 490, 630, 770]
+  .map((x) => `M${x - 4} 640 L${x + 4} 640 L${x + 4} 476 L${x + 16} 461 L${x + 10} 461 L${x} 472 L${x - 10} 461 L${x - 16} 461 L${x - 4} 476 Z`)
+  .join(' ');
+const TUNNEL_LIGHTS_D = Array.from({ length: 15 }, (_, i) => {
+  const cx = -90 + i * 64;
+  return `M${cx - 1.4} 553a1.4 1.4 0 1 0 2.8 0a1.4 1.4 0 1 0 -2.8 0`;
+}).join('');
+const STATION_LIGHTS_D = Array.from({ length: 8 }, (_, i) => `M${430 + i * 24} 546h10v1.5h-10z`).join('');
+const LRT_WIN_D = [0, 100, 200]
+  .flatMap((cx) => [0, 1, 2, 3].map((j) => `M${cx + 8 + j * 20} 444h15v7h-15z`))
+  .join('');
+const MRT_WIN_D = [0, 96, 192]
+  .flatMap((cx) => [0, 1, 2, 3].map((j) => `M${cx + 8 + j * 19} 565h14v7h-14z`))
+  .join('');
+const MAGLEV_WIN_D = Array.from({ length: 13 }, (_, i) => `M${70 + i * 22} 433h15v6h-15z`).join('');
+
 // Flying cars: rest position (x, y), scale, direction (-1 = toward gateway), timing
 const CARS = [
   { x: 420, y: 330, s: 1, dir: -1, dur: 17, delay: -4 },
@@ -314,17 +365,13 @@ export default function HeroGateway({ isId = false, contentOverride = null }) {
         <div className="hg-layer" style={{ '--d': 0.2 }}>
           <svg className="hg-rise" style={{ '--delay': '0.1s' }} viewBox="0 0 800 600" preserveAspectRatio="xMinYMax meet">
             <g fill="url(#hg-far-l)" stroke="rgba(230,57,70,0.10)" strokeWidth="1">
-              {JKT_TOWERS.map((t, i) => <path key={i} d={towerPath(t)} />)}
+              <path d={JKT_TOWERS_D} />
             </g>
             <g>
-              {JKT_WIN.map((w) => (
-                <rect
-                  key={w.k}
-                  x={w.x} y={w.y} width="3" height="5"
-                  className={w.twinkle ? 'hg-twinkle' : undefined}
-                  style={w.twinkle ? { animationDelay: `${(w.k % 9) * -0.6}s` } : undefined}
-                  fill={w.accent ? 'rgba(230,57,70,0.6)' : 'rgba(255,190,150,0.3)'}
-                />
+              {JKT_WIN_P.warmD && <path d={JKT_WIN_P.warmD} fill="rgba(255,190,150,0.3)" />}
+              {JKT_WIN_P.accentD && <path d={JKT_WIN_P.accentD} fill="rgba(230,57,70,0.6)" />}
+              {JKT_WIN_P.twinkleD.map((d, i) => d && (
+                <path key={i} d={d} className="hg-twinkle" style={{ animationDelay: `${i * -1.7}s` }} fill="rgba(255,190,150,0.3)" />
               ))}
             </g>
             {JKT_BEACONS.map(([x, y], i) => (
@@ -337,9 +384,7 @@ export default function HeroGateway({ isId = false, contentOverride = null }) {
         <div className="hg-layer" style={{ '--d': 0.5 }}>
           <svg className="hg-rise" style={{ '--delay': '0.25s' }} viewBox="0 0 800 600" preserveAspectRatio="xMinYMax meet">
             <g fill="url(#hg-ink-l)" stroke="rgba(230,57,70,0.16)" strokeWidth="1">
-              {[40, 170, 300, 430, 560, 690].map((x) => (
-                <path key={x} d={`M${x - 7} 640 V488 H${x - 20} V478 H${x + 20} V488 H${x + 7} V640 Z`} />
-              ))}
+              <path d={LRT_PIERS_D} />
               <rect x="-120" y="466" width="920" height="12" />
             </g>
             <rect x="-120" y="462" width="920" height="3" fill="#2B2C34" />
@@ -351,11 +396,7 @@ export default function HeroGateway({ isId = false, contentOverride = null }) {
                   <rect x="100" y="438" width="96" height="24" rx="3" />
                   <path d="M200 438 H276 C291 438 300 450 300 462 H200 Z" />
                 </g>
-                {[0, 100, 200].map((cx) =>
-                  [0, 1, 2, 3].map((j) => (
-                    <rect key={`${cx}-${j}`} x={cx + 8 + j * 20} y="444" width="15" height="7" rx="1.5" fill="rgba(255,214,180,0.6)" />
-                  ))
-                )}
+                <path d={LRT_WIN_D} fill="rgba(255,214,180,0.6)" />
                 <rect x="0" y="455" width="296" height="2" fill="#E63946" opacity="0.85" />
                 <circle cx="296" cy="457" r="5" fill="rgba(255,230,200,0.5)" filter="url(#hg-blur)" />
                 <circle cx="296" cy="457" r="1.6" fill="#FFF" />
@@ -406,15 +447,11 @@ export default function HeroGateway({ isId = false, contentOverride = null }) {
               <rect x="-120" y="536" width="1040" height="200" fill="url(#hg-ground)" />
               <rect x="-120" y="549" width="1040" height="42" rx="21" fill="#18191F" stroke="rgba(230,57,70,0.42)" strokeWidth="1" />
               <rect x="-120" y="586" width="1040" height="1.5" fill="rgba(255,110,80,0.35)" />
-              {Array.from({ length: 15 }, (_, i) => (
-                <circle key={i} cx={-90 + i * 64} cy="553" r="1.4" fill="rgba(255,190,150,0.55)" />
-              ))}
+              <path d={TUNNEL_LIGHTS_D} fill="rgba(255,190,150,0.55)" />
               {/* Underground station + stairs */}
               <rect x="420" y="543" width="190" height="52" rx="4" fill="#1D1E25" stroke="rgba(255,255,255,0.12)" strokeWidth="1" />
               <rect x="420" y="586" width="190" height="3" fill="rgba(255,150,120,0.3)" />
-              {Array.from({ length: 8 }, (_, i) => (
-                <rect key={i} x={430 + i * 24} y="546" width="10" height="1.5" fill="rgba(255,210,180,0.55)" />
-              ))}
+              <path d={STATION_LIGHTS_D} fill="rgba(255,210,180,0.55)" />
               <path d="M472 536 v4 h4 v4 h4 v4 h4 v4 h4 v4 h4 v4" stroke="rgba(255,255,255,0.2)" strokeWidth="1.2" fill="none" />
               {/* MRT train running toward the gateway */}
               <g mask="url(#hg-mask-l)">
@@ -424,11 +461,7 @@ export default function HeroGateway({ isId = false, contentOverride = null }) {
                     <rect x="96" y="560" width="92" height="24" rx="2" />
                     <path d="M192 560 H276 C284 560 288 568 288 584 H192 Z" />
                   </g>
-                  {[0, 96, 192].map((cx) =>
-                    [0, 1, 2, 3].map((j) => (
-                      <rect key={`${cx}-${j}`} x={cx + 8 + j * 19} y="565" width="14" height="7" rx="1.5" fill="rgba(255,225,195,0.7)" />
-                    ))
-                  )}
+                  <path d={MRT_WIN_D} fill="rgba(255,225,195,0.7)" />
                   <rect x="0" y="576" width="286" height="2" fill="#E63946" opacity="0.9" />
                   <circle cx="286" cy="579" r="5" fill="rgba(255,230,200,0.5)" filter="url(#hg-blur)" />
                 </g>
@@ -444,18 +477,14 @@ export default function HeroGateway({ isId = false, contentOverride = null }) {
         <div className="hg-layer" style={{ '--d': 0.2 }}>
           <svg className="hg-rise" style={{ '--delay': '0.1s' }} viewBox="0 0 800 600" preserveAspectRatio="xMaxYMax meet">
             <g fill="url(#hg-far-r)" stroke="rgba(230,57,70,0.10)" strokeWidth="1" fillRule="evenodd">
-              {SHA_TOWERS.map((t, i) => <path key={i} d={towerPath(t)} />)}
+              <path d={SHA_TOWERS_D} />
             </g>
             <path d="M548 118 C585 220 534 340 586 520" stroke="rgba(255,110,80,0.28)" strokeWidth="1.2" fill="none" />
             <g>
-              {SHA_WIN.map((w) => (
-                <rect
-                  key={w.k}
-                  x={w.x} y={w.y} width="3" height="5"
-                  className={w.twinkle ? 'hg-twinkle' : undefined}
-                  style={w.twinkle ? { animationDelay: `${(w.k % 9) * -0.6}s` } : undefined}
-                  fill={w.accent ? 'rgba(230,57,70,0.6)' : 'rgba(255,190,150,0.3)'}
-                />
+              {SHA_WIN_P.warmD && <path d={SHA_WIN_P.warmD} fill="rgba(255,190,150,0.3)" />}
+              {SHA_WIN_P.accentD && <path d={SHA_WIN_P.accentD} fill="rgba(230,57,70,0.6)" />}
+              {SHA_WIN_P.twinkleD.map((d, i) => d && (
+                <path key={i} d={d} className="hg-twinkle" style={{ animationDelay: `${i * -1.7}s` }} fill="rgba(255,190,150,0.3)" />
               ))}
             </g>
             {SHA_BEACONS.map(([x, y], i) => (
@@ -468,7 +497,7 @@ export default function HeroGateway({ isId = false, contentOverride = null }) {
         <div className="hg-layer" style={{ '--d': 0.5 }}>
           <svg className="hg-rise" style={{ '--delay': '0.25s' }} viewBox="0 0 800 600" preserveAspectRatio="xMaxYMax meet">
             <g fill="url(#hg-ink-r)" stroke="rgba(230,57,70,0.16)" strokeWidth="1">
-              {SHA_MID.map((t, i) => <path key={i} d={towerPath(t)} />)}
+              <path d={SHA_MID_D} />
             </g>
             {SHA_MID.map(([x, w, top], i) => (
               <g key={i} className="hg-led" style={{ animationDelay: `${i * -0.9}s` }}>
@@ -486,9 +515,7 @@ export default function HeroGateway({ isId = false, contentOverride = null }) {
             </g>
             {/* Maglev guideway */}
             <g fill="url(#hg-ink-r)" stroke="rgba(230,57,70,0.16)" strokeWidth="1">
-              {[70, 210, 350, 490, 630, 770].map((x) => (
-                <path key={x} d={`M${x - 4} 640 L${x + 4} 640 L${x + 4} 476 L${x + 16} 461 L${x + 10} 461 L${x} 472 L${x - 10} 461 L${x - 16} 461 L${x - 4} 476 Z`} />
-              ))}
+              <path d={MAGLEV_PIERS_D} />
               <rect x="0" y="452" width="920" height="9" />
             </g>
             <rect x="0" y="461" width="920" height="1" fill="rgba(255,110,80,0.35)" />
@@ -497,9 +524,7 @@ export default function HeroGateway({ isId = false, contentOverride = null }) {
                 <rect x="10" y="450.5" width="350" height="1.2" fill="rgba(255,120,90,0.7)" filter="url(#hg-blur)" />
                 <path d="M0 449 C6 436 30 428 74 428 H360 V449 Z" fill="#2E2F37" stroke="rgba(255,255,255,0.12)" strokeWidth="1" />
                 <path d="M120 428 V449 M240 428 V449" stroke="#16171C" strokeWidth="1.5" />
-                {Array.from({ length: 13 }, (_, i) => (
-                  <rect key={i} x={70 + i * 22} y="433" width="15" height="6" rx="1.5" fill="rgba(255,220,190,0.6)" />
-                ))}
+                <path d={MAGLEV_WIN_D} fill="rgba(255,220,190,0.6)" />
                 <path d="M14 443 C30 444 60 444 360 444 V446 H12 Z" fill="#E63946" opacity="0.9" />
                 <circle cx="6" cy="445" r="5" fill="rgba(255,230,200,0.55)" filter="url(#hg-blur)" />
                 <circle cx="6" cy="445" r="1.4" fill="#FFF" />
@@ -513,12 +538,11 @@ export default function HeroGateway({ isId = false, contentOverride = null }) {
         <div className="hg-layer" style={{ '--d': 0.85 }}>
           <svg className="hg-rise" style={{ '--delay': '0.4s' }} viewBox="0 0 800 600" preserveAspectRatio="xMaxYMax meet">
             <g fill="url(#hg-ink-r)" stroke="rgba(230,57,70,0.14)" strokeWidth="1">
-              {SHA_NEAR.map((t, i) => <path key={i} d={towerPath(t)} />)}
+              <path d={SHA_NEAR_D} />
             </g>
             <g>
-              {NEAR_WIN.map((w) => (
-                <rect key={w.k} x={w.x} y={w.y} width="4" height="7" fill={w.accent ? 'rgba(230,57,70,0.65)' : 'rgba(255,190,150,0.35)'} />
-              ))}
+              {NEAR_WIN_WARM_D && <path d={NEAR_WIN_WARM_D} fill="rgba(255,190,150,0.35)" />}
+              {NEAR_WIN_ACCENT_D && <path d={NEAR_WIN_ACCENT_D} fill="rgba(230,57,70,0.65)" />}
             </g>
             <g transform="translate(530 0)">
               <g fill="url(#hg-ink-r)" stroke="rgba(230,57,70,0.22)" strokeWidth="1">

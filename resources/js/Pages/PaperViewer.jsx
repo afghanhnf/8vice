@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { Head } from '@inertiajs/react';
 import Link from '@/Components/LocalizedLink';
 import { useTranslation } from '@/Contexts/TranslationContext';
@@ -13,6 +13,18 @@ export default function PaperViewer({ order }) {
   const { lang } = useTranslation();
   const isId = lang === 'id';
   const isCn = lang === 'cn';
+  const [copiedId, setCopiedId] = useState(false);
+
+  const copyOrderId = async () => {
+    if (!order?.order_id) return;
+    try {
+      await navigator.clipboard.writeText(order.order_id);
+      setCopiedId(true);
+      setTimeout(() => setCopiedId(false), 2200);
+    } catch {
+      // Clipboard fallback ignored
+    }
+  };
 
   const title = getTitle(order?.insight_title, lang) || '8 Vice Research Paper';
   const previewSrc = order?.inline_url ? `${order.inline_url}#view=FitH&toolbar=1&navpanes=0` : '';
@@ -37,8 +49,13 @@ export default function PaperViewer({ order }) {
             <h1 className="pv-doc-title">{title}</h1>
             <div className="pv-doc-sub">
               <span className="pv-paid-pill">
-                ✓ {isCn ? '已授权' : isId ? 'Akses Lunas' : 'Unlocked'} · {order?.order_id}
+                ✓ {isCn ? '已授权' : isId ? 'Akses Lunas' : 'Unlocked'} · <span style={{ fontFamily: 'ui-monospace, SFMono-Regular, Menlo, monospace' }}>{order?.order_id}</span>
               </span>
+              {order?.order_id && (
+                <button type="button" onClick={copyOrderId} className="pv-copy-btn">
+                  {copiedId ? (isCn ? '✓ 已复制订单号' : isId ? '✓ Order ID Disalin' : '✓ Copied') : (isCn ? '保存/复制订单号' : isId ? 'Salin Order ID (Simpan)' : 'Copy Order ID (Save)')}
+                </button>
+              )}
               {order?.pages_count && <span>· {order.pages_count} {isCn ? '页' : isId ? 'Halaman' : 'Pages'}</span>}
               {order?.buyer_name && <span>· {order.buyer_name}</span>}
             </div>
@@ -199,6 +216,16 @@ export default function PaperViewer({ order }) {
         .pv-paid-pill {
           color: #4ADE80;
           font-weight: 600;
+        }
+        .pv-copy-btn {
+          background: rgba(245, 158, 11, 0.14);
+          border: 1px solid rgba(245, 158, 11, 0.42);
+          color: #FDE68A;
+          border-radius: 6px;
+          padding: 2px 8px;
+          font-size: 11px;
+          font-weight: 700;
+          cursor: pointer;
         }
         .pv-topbar__actions {
           display: flex;

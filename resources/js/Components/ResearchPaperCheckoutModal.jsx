@@ -36,15 +36,12 @@ export default function ResearchPaperCheckoutModal({
   const [checkoutProcessing, setCheckoutProcessing] = useState(false);
   const [checkoutError, setCheckoutError] = useState('');
 
-  // Auto-detect prior purchases when buyer types email in checkout
-  const [detectedCount, setDetectedCount] = useState(0);
-  const [detectedForEmail, setDetectedForEmail] = useState('');
-
-  // Email library state
-  const [lookupEmail, setLookupEmail] = useState('');
+  // Order ID library state
+  const [lookupOrderId, setLookupOrderId] = useState('');
   const [libraryLoading, setLibraryLoading] = useState(false);
   const [libraryError, setLibraryError] = useState('');
   const [libraryData, setLibraryData] = useState(null);
+  const [copiedOrderId, setCopiedOrderId] = useState(false);
 
   useEffect(() => {
     if (!isOpen) return;
@@ -52,8 +49,7 @@ export default function ResearchPaperCheckoutModal({
     setMode(paper ? initialMode : 'library');
     setCheckoutError('');
     setLibraryError('');
-    setDetectedCount(0);
-    setDetectedForEmail('');
+    setCopiedOrderId(false);
   }, [isOpen, paper, initialMode]);
 
   useEffect(() => {
@@ -67,67 +63,62 @@ export default function ResearchPaperCheckoutModal({
     return () => window.removeEventListener('keydown', onKeyDown);
   }, [isOpen, checkoutProcessing, libraryLoading, onClose]);
 
-  // Lightweight background email check while in checkout tab
+  // Restore active browser session purchases seamlessly when opening Library tab
   useEffect(() => {
-    if (!isOpen || mode !== 'checkout') return undefined;
-    const email = checkoutForm.buyer_email.trim().toLowerCase();
-    if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
-      setDetectedCount(0);
-      setDetectedForEmail('');
-      return undefined;
-    }
-
-    const timer = setTimeout(async () => {
+    if (!isOpen || mode !== 'library' || libraryData) return undefined;
+    let cancelled = false;
+    (async () => {
       try {
-        const { data } = await axios.post('/papers/library', { email, check_only: true });
-        if (data?.exists && data?.count > 0) {
-          setDetectedCount(Number(data.count));
-          setDetectedForEmail(email);
-        } else {
-          setDetectedCount(0);
-          setDetectedForEmail('');
+        const { data } = await axios.post('/papers/library', { session_restore: true });
+        if (!cancelled && data?.restored && data?.purchased?.length > 0) {
+          setLibraryData(data);
         }
       } catch {
-        // Silent fallback on background check
+        // Silent: guest enters Order ID manually
       }
-    }, 450);
-
-    return () => clearTimeout(timer);
-  }, [checkoutForm.buyer_email, isOpen, mode]);
+    })();
+    return () => { cancelled = true; };
+  }, [isOpen, mode, libraryData]);
 
   if (!isOpen || typeof document === 'undefined') {
     return null;
   }
 
-  const loadLibrary = async (emailOverride = null) => {
-    const targetEmail = (emailOverride ?? lookupEmail).trim().toLowerCase();
-    if (!targetEmail || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(targetEmail)) {
+  const loadLibrary = async (orderIdOverride = null) => {
+    const targetOrderId = (orderIdOverride ?? lookupOrderId).trim().toUpperCase();
+    const compact = targetOrderId.replace(/[^A-Z0-9]/g, '');
+    if (!targetOrderId || compact.length < 6) {
       setLibraryError(
-        isCn ? '请输入有效的电子邮箱地址。' : isId ? 'Masukkan alamat email yang valid.' : 'Please enter a valid email address.'
+        isCn ? '请输入有效的订单号（如 8V-XXXX-XXXX）。' : isId ? 'Masukkan Order ID yang valid (contoh: 8V-XXXX-XXXX).' : 'Please enter a valid Order ID (e.g. 8V-XXXX-XXXX).'
       );
       return;
     }
 
-    setLookupEmail(targetEmail);
+    setLookupOrderId(targetOrderId);
     setLibraryLoading(true);
     setLibraryError('');
     try {
-      const { data } = await axios.post('/papers/library', { email: targetEmail });
+      const { data } = await axios.post('/papers/library', { order_id: targetOrderId });
       setLibraryData(data);
     } catch (err) {
       setLibraryError(
         err?.response?.data?.message ||
-        (isCn ? '无法查询该邮箱的购买记录。' : isId ? 'Gagal memeriksa riwayat pembelian email.' : 'Unable to check purchases for this email.')
+        (isCn ? '未找到该订单号或尚未完成付款。' : isId ? 'Order ID tidak ditemukan atau pembayaran belum selesai.' : 'Order ID not found or payment has not been completed yet.')
       );
     } finally {
       setLibraryLoading(false);
     }
   };
 
-  const switchToLibraryWithEmail = (email) => {
-    setMode('library');
-    setLookupEmail(email);
-    loadLibrary(email);
+  const copyOrderId = async (value) => {
+    if (!value) return;
+    try {
+      await navigator.clipboard.writeText(value);
+      setCopiedOrderId(true);
+      setTimeout(() => setCopiedOrderId(false), 2200);
+    } catch {
+      // Fallback ignored
+    }
   };
 
   const handleSelectPaperToBuy = (catItem) => {
@@ -142,7 +133,7 @@ export default function ResearchPaperCheckoutModal({
     setActivePaper(normalized);
     setCheckoutForm((prev) => ({
       buyer_name: prev.buyer_name || libraryData?.buyer_name || '',
-      buyer_email: prev.buyer_email || libraryData?.email || lookupEmail || '',
+      buyer_email: prev.buyer_email || libraryData?.email || '',
       buyer_whatsapp: prev.buyer_whatsapp || '',
     }));
     setCheckoutError('');
@@ -156,12 +147,13 @@ export default function ResearchPaperCheckoutModal({
     setCheckoutProcessing(true);
     try {
       const { data } = await axios.post(`/insights/${activePaper.slug}/checkout`, checkoutForm);
-      if (data?.payment_link_url) {
-        window.location.href = data.payment_link_url;
+      const linkUrl = data?.payment_link_url;
+      if (typeof linkUrl === 'string' && /^https:\/\//i.test(linkUrl.trim())) {
+        window.location.href = linkUrl.trim();
         return;
       }
       setCheckoutError(
-        isCn ? '无法创建付款链接。' : isId ? 'Gagal membuat tautan pembayaran.' : 'Unable to create a payment link.'
+        isCn ? '无法创建有效的付款链接。' : isId ? 'Gagal membuat tautan pembayaran yang valid.' : 'Unable to create a valid payment link.'
       );
     } catch (err) {
       setCheckoutError(
@@ -200,12 +192,12 @@ export default function ResearchPaperCheckoutModal({
           <div>
             <span className="rpm-kicker">
               {mode === 'library'
-                ? (isCn ? '邮箱报告书库 · 免登录' : isId ? 'PUSTAKA EMAIL · TANPA LOGIN' : 'EMAIL LIBRARY · NO LOGIN')
+                ? (isCn ? '订单号报告书库 · 免登录' : isId ? 'PUSTAKA ORDER ID · TANPA LOGIN' : 'ORDER ID LIBRARY · NO LOGIN')
                 : (isCn ? '安全结账 · SUMOPOD' : isId ? 'CHECKOUT AMAN · SUMOPOD' : 'SECURE CHECKOUT · SUMOPOD')}
             </span>
             <h3 className="rpm-title">
               {mode === 'library'
-                ? (isCn ? '通过邮箱找回并阅读报告' : isId ? 'Akses & Download Ulang Paper' : 'Access & Re-Download Papers')
+                ? (isCn ? '凭订单号重下研究报告' : isId ? 'Akses & Download Ulang Paper' : 'Access & Re-Download Papers')
                 : (isCn ? '购买研究报告' : isId ? 'Beli Research Paper' : 'Purchase Research Paper')}
             </h3>
           </div>
@@ -238,14 +230,9 @@ export default function ResearchPaperCheckoutModal({
             role="tab"
             aria-selected={mode === 'library'}
             className={`rpm-tab ${mode === 'library' ? 'is-active' : ''}`}
-            onClick={() => {
-              setMode('library');
-              if (!libraryData && checkoutForm.buyer_email) {
-                setLookupEmail(checkoutForm.buyer_email);
-              }
-            }}
+            onClick={() => setMode('library')}
           >
-            {isCn ? '已购用户？通过邮箱进入' : isId ? 'Sudah Pernah Beli? Cek Email' : 'Already Purchased? Use Email'}
+            {isCn ? '已购用户？输入订单号' : isId ? 'Sudah Pernah Beli? Pakai Order ID' : 'Already Purchased? Use Order ID'}
           </button>
         </div>
 
@@ -281,7 +268,7 @@ export default function ResearchPaperCheckoutModal({
               </label>
 
               <label className="rpm-label">
-                Email * <span className="rpm-label-hint">({isCn ? '用于日后找回报告' : isId ? 'untuk akses & download ulang kapan saja' : 'used to re-access & download anytime'})</span>
+                Email * <span className="rpm-label-hint">({isCn ? '用于接收账单与匹配订单号记录' : isId ? 'untuk bukti transaksi & riwayat pembelian Anda' : 'for your payment receipt & order record'})</span>
                 <input
                   type="email"
                   required
@@ -292,24 +279,16 @@ export default function ResearchPaperCheckoutModal({
                 />
               </label>
 
-              {detectedCount > 0 && detectedForEmail && (
-                <div className="rpm-detected-box">
-                  <span>
-                    ✓ {isCn
-                      ? `该邮箱已购买过 ${detectedCount} 份 8vice 研究报告。`
-                      : isId
-                      ? `Email ini tercatat sudah memiliki ${detectedCount} research paper di 8vice.`
-                      : `This email already owns ${detectedCount} research paper(s) on 8vice.`}
-                  </span>
-                  <button
-                    type="button"
-                    className="rpm-detected-btn"
-                    onClick={() => switchToLibraryWithEmail(detectedForEmail)}
-                  >
-                    {isCn ? '查看并下载已购报告 / 购买其他报告 →' : isId ? 'Masuk ke Email & Download Lagi →' : 'Open My Email Library →'}
-                  </button>
-                </div>
-              )}
+              <div className="rpm-reminder-box">
+                <strong>💡 {isCn ? '重要提示：请保存付款后的订单号' : isId ? 'Penting: Catat Order ID Anda Setelah Bayar' : 'Important: Save Your Order ID After Payment'}</strong>
+                <span>
+                  {isCn
+                    ? '付款成功后系统会生成简短订单号（例如 8V-XXXX-XXXX）。请记录或截图保存，日后无需登录即可凭订单号随时预览、重下 PDF 或购买其他报告。'
+                    : isId
+                    ? 'Setelah bayar Anda akan mendapatkan Order ID singkat (contoh: 8V-XXXX-XXXX). Simpan atau screenshot Order ID tersebut agar Anda bisa download ulang PDF kapan saja tanpa login.'
+                    : 'After payment you will receive a short Order ID (e.g. 8V-XXXX-XXXX). Save or screenshot it so you can preview or re-download your PDF anytime without logging in.'}
+                </span>
+              </div>
 
               <label className="rpm-label">
                 WhatsApp
@@ -359,21 +338,21 @@ export default function ResearchPaperCheckoutModal({
               >
                 <p className="rpm-info">
                   {isCn
-                    ? '输入您购买时填写的邮箱，即可重新在线预览、下载已购报告（无需担心链接丢失或文件损坏），同时也可继续选购其他研究报告。'
+                    ? '输入您付款成功页面上的简短订单号（例如 8V-XXXX-XXXX），无需登录即可随时在线预览、重新下载已购报告，并可继续选购其他报告。'
                     : isId
-                    ? 'Masukkan email yang Anda gunakan saat checkout untuk membuka pratinjau, mengunduh ulang paper yang sudah dibeli, atau membeli paper lainnya.'
-                    : 'Enter the email used at checkout to preview or re-download your purchased papers, or purchase additional titles.'}
+                    ? 'Masukkan Order ID dari bukti pembayaran Anda (contoh: 8V-XXXX-XXXX) untuk membuka pratinjau, download ulang PDF tanpa login, atau membeli paper lainnya.'
+                    : 'Enter the Order ID from your payment receipt (e.g. 8V-XXXX-XXXX) to preview or re-download your purchased PDF without login, or purchase additional papers.'}
                 </p>
 
                 <label className="rpm-label">
-                  {isCn ? '购买时使用的邮箱' : isId ? 'Email Pembelian' : 'Purchase Email'} *
+                  Order ID * <span className="rpm-label-hint">({isCn ? '不区分横杠与大小写，兼容旧版 INV-... 单号' : isId ? 'contoh: 8V-7K4M-9P2Q (kompatibel juga dengan INV-...)' : 'e.g. 8V-7K4M-9P2Q (legacy INV-... IDs also work)'})</span>
                   <input
-                    type="email"
+                    type="text"
                     required
-                    value={lookupEmail}
-                    onChange={(e) => setLookupEmail(e.target.value)}
-                    style={inputStyle}
-                    placeholder="you@company.com"
+                    value={lookupOrderId}
+                    onChange={(e) => setLookupOrderId(e.target.value.toUpperCase())}
+                    style={{ ...inputStyle, letterSpacing: '0.08em', fontWeight: 700, fontFamily: 'ui-monospace, SFMono-Regular, Menlo, monospace' }}
+                    placeholder="8V-XXXX-XXXX"
                   />
                 </label>
 
@@ -382,17 +361,33 @@ export default function ResearchPaperCheckoutModal({
                 <div className="rpm-actions" style={{ marginTop: '6px' }}>
                   <button type="submit" className="rpm-btn rpm-btn--primary" disabled={libraryLoading}>
                     {libraryLoading
-                      ? (isCn ? '查询中…' : isId ? 'Memeriksa Email…' : 'Checking Email…')
-                      : (isCn ? '查看我的研究报告 →' : isId ? 'Buka Akses via Email →' : 'Access My Papers →')}
+                      ? (isCn ? '正在验证订单号…' : isId ? 'Memeriksa Order ID…' : 'Checking Order ID…')
+                      : (isCn ? '打开已购研究报告 →' : isId ? 'Buka Akses via Order ID →' : 'Access My Papers →')}
                   </button>
                 </div>
               </form>
             ) : (
-              <div style={{ display: 'flex', flexDirection: 'column', gap: '18px' }}>
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
+                <div className="rpm-reminder-box">
+                  <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '10px', width: '100%' }}>
+                    <strong>📌 {isCn ? '请务必保存此订单号以便日后再次访问：' : isId ? 'Simpan Order ID Anda untuk Akses Kapan Saja:' : 'Save Your Order ID for Future Re-Downloads:'}</strong>
+                    <button
+                      type="button"
+                      className="rpm-copy-chip"
+                      onClick={() => copyOrderId(libraryData.active_order_id)}
+                    >
+                      {copiedOrderId ? (isCn ? '✓ 已复制' : isId ? '✓ Tersalin' : '✓ Copied') : (isCn ? '复制订单号' : isId ? 'Salin Order ID' : 'Copy Order ID')}
+                    </button>
+                  </div>
+                  <span style={{ fontFamily: 'ui-monospace, SFMono-Regular, Menlo, monospace', fontWeight: 800, fontSize: '14px', letterSpacing: '0.06em', color: '#FEF08A' }}>
+                    {libraryData.active_order_id}
+                  </span>
+                </div>
+
                 <div className="rpm-lib-bar">
                   <div>
-                    <div className="rpm-lib-bar__lbl">{isCn ? '当前邮箱' : isId ? 'Akses Email' : 'Signed Email'}</div>
-                    <div className="rpm-lib-bar__val">{libraryData.email}</div>
+                    <div className="rpm-lib-bar__lbl">{isCn ? '已验证订单号' : isId ? 'Order ID Terverifikasi' : 'Verified Order ID'}</div>
+                    <div className="rpm-lib-bar__val" style={{ fontFamily: 'ui-monospace, SFMono-Regular, Menlo, monospace' }}>{libraryData.active_order_id}</div>
                   </div>
                   <button
                     type="button"
@@ -402,7 +397,7 @@ export default function ResearchPaperCheckoutModal({
                       setLibraryError('');
                     }}
                   >
-                    {isCn ? '更换邮箱' : isId ? 'Ganti Email' : 'Change Email'}
+                    {isCn ? '输入其他订单号' : isId ? 'Ganti Order ID' : 'Switch Order ID'}
                   </button>
                 </div>
 
@@ -441,10 +436,10 @@ export default function ResearchPaperCheckoutModal({
                   ) : (
                     <div className="rpm-empty">
                       {isCn
-                        ? '该邮箱尚未有已完成的购买记录。您可从下方选购研究报告。'
+                        ? '尚未找到已完成的购买记录。您可从下方选购研究报告。'
                         : isId
-                        ? 'Belum ada paper yang lunas tercatat untuk email ini. Silakan pilih paper di bawah untuk membeli.'
-                        : 'No completed paper purchases found for this email yet. Select a paper below to buy.'}
+                        ? 'Belum ada paper lunas tercatat. Silakan pilih paper di bawah untuk membeli.'
+                        : 'No completed paper purchases found yet. Select a paper below to buy.'}
                     </div>
                   )}
                 </div>
@@ -622,28 +617,33 @@ export default function ResearchPaperCheckoutModal({
           font-weight: 500;
           color: rgba(255, 255, 255, 0.48);
         }
-        .rpm-detected-box {
+        .rpm-reminder-box {
           padding: 11px 13px;
           border-radius: 10px;
-          background: rgba(34, 197, 94, 0.12);
-          border: 1px solid rgba(34, 197, 94, 0.42);
-          color: #BBF7D0;
-          font-size: 12.5px;
+          background: rgba(245, 158, 11, 0.11);
+          border: 1px solid rgba(245, 158, 11, 0.4);
+          color: #FDE68A;
+          font-size: 12px;
           line-height: 1.5;
           display: flex;
           flex-direction: column;
           align-items: flex-start;
-          gap: 6px;
+          gap: 5px;
         }
-        .rpm-detected-btn {
-          background: transparent;
-          border: none;
-          padding: 0;
-          color: #4ADE80;
+        .rpm-reminder-box strong {
           font-size: 12.5px;
-          font-weight: 800;
+          color: #FEF3C7;
+        }
+        .rpm-copy-chip {
+          background: rgba(245, 158, 11, 0.22);
+          border: 1px solid rgba(245, 158, 11, 0.55);
+          color: #FEF3C7;
+          border-radius: 7px;
+          padding: 4px 10px;
+          font-size: 11.5px;
+          font-weight: 700;
           cursor: pointer;
-          text-decoration: underline;
+          white-space: nowrap;
         }
         .rpm-info {
           margin: 0;

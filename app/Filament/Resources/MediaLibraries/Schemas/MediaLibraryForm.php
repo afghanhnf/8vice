@@ -72,6 +72,8 @@ class MediaLibraryForm
                         FileUpload::make('file_path')
                             ->label('Image File')
                             ->image()
+                            ->acceptedFileTypes(['image/jpeg', 'image/png', 'image/webp', 'image/gif'])
+                            ->maxSize(5120)
                             ->imageEditor()
                             ->directory('images')
                             ->required()

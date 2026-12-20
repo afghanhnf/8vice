@@ -14,6 +14,7 @@ class CareerApplyTest extends TestCase
     use RefreshDatabase;
     public function test_candidate_can_submit_application_for_specific_role(): void
     {
+        Storage::fake('local');
         Storage::fake('public');
 
         $career = Career::firstOrCreate(
@@ -50,11 +51,13 @@ class CareerApplyTest extends TestCase
 
         $application = JobApplication::where('email', 'maya.putri@example.com')->first();
         $this->assertNotNull($application);
-        Storage::disk('public')->assertExists($application->cv_path);
+        Storage::disk('local')->assertExists($application->cv_path);
+        Storage::disk('public')->assertMissing($application->cv_path);
     }
 
     public function test_candidate_can_submit_open_application(): void
     {
+        Storage::fake('local');
         Storage::fake('public');
 
         $file = UploadedFile::fake()->create('open_resume.docx', 150, 'application/vnd.openxmlformats-officedocument.wordprocessingml.document');
@@ -80,7 +83,8 @@ class CareerApplyTest extends TestCase
         $application = JobApplication::where('email', 'andi.pratama@example.com')->first();
         $this->assertNotNull($application);
         $this->assertNull($application->career_id);
-        Storage::disk('public')->assertExists($application->cv_path);
+        Storage::disk('local')->assertExists($application->cv_path);
+        Storage::disk('public')->assertMissing($application->cv_path);
     }
 
     public function test_honeypot_rejects_bots(): void

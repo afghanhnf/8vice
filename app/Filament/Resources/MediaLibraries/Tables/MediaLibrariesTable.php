@@ -104,6 +104,8 @@ class MediaLibrariesTable
                         FileUpload::make('file_path')
                             ->label('Replace Image File')
                             ->image()
+                            ->acceptedFileTypes(['image/jpeg', 'image/png', 'image/webp', 'image/gif'])
+                            ->maxSize(5120)
                             ->imageEditor()
                             ->directory('images')
                             ->helperText('Upload a replacement image to instantly update this asset across the entire website.'),

@@ -134,6 +134,7 @@ class ProfileForm
                         FileUpload::make('image')
                             ->label('Profile Portrait Photo (1:1 Square)')
                             ->image()
+                            ->acceptedFileTypes(['image/jpeg', 'image/png', 'image/webp', 'image/gif'])
                             ->disk('public')
                             ->directory('profiles')
                             ->maxSize(4096)
