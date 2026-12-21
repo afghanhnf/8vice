@@ -739,7 +739,7 @@ const HERO_CSS = `
 }
 .hg-title {
   margin: 0 0 22px;
-  font-family: var(--font-display, "Plus Jakarta Sans", system-ui, sans-serif);
+  font-family: "Plus Jakarta Sans", "Plus Jakarta Sans Fallback", system-ui, sans-serif;
   font-weight: 800;
   font-size: clamp(30px, 5.6vw, 84px);
   line-height: 0.98;
