@@ -5,8 +5,9 @@
 
     RewriteEngine On
 
-    # Allow .well-known discovery files, block other sensitive dotfiles & config files
+    # Allow .well-known discovery files (including rewritten /public/.well-known/ paths), block other dotfiles & config files
     RewriteCond %{REQUEST_URI} !^/\.well-known/
+    RewriteCond %{REQUEST_URI} !^/public/\.well-known/
     RewriteRule (^|/)\. - [F,L]
     RewriteRule \.(env|sqlite|sql|bak|log)$ - [F,L]
     RewriteRule ^composer\.(json|lock)$ - [F,L]
