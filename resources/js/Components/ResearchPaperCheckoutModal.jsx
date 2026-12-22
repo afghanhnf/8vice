@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
 import axios from 'axios';
 import { useTranslation } from '@/Contexts/TranslationContext';
+import { copyTextToClipboard } from '@/utils/researchPaperHelper';
 
 function formatRupiah(amount) {
   const num = Number(amount || 0);
@@ -112,12 +113,10 @@ export default function ResearchPaperCheckoutModal({
 
   const copyOrderId = async (value) => {
     if (!value) return;
-    try {
-      await navigator.clipboard.writeText(value);
+    const ok = await copyTextToClipboard(value);
+    if (ok) {
       setCopiedOrderId(true);
       setTimeout(() => setCopiedOrderId(false), 2200);
-    } catch {
-      // Fallback ignored
     }
   };
 
@@ -429,6 +428,11 @@ export default function ResearchPaperCheckoutModal({
                             <a href={item.download_url} download className="rpm-mini-btn rpm-mini-btn--ghost">
                               ⬇ {isCn ? '下载 PDF' : isId ? 'Download' : 'Download'}
                             </a>
+                            {item.invoice_url && (
+                              <a href={item.invoice_url} download className="rpm-mini-btn rpm-mini-btn--ghost">
+                                🧾 {isCn ? '发票' : isId ? 'Invoice' : 'Invoice'}
+                              </a>
+                            )}
                           </div>
                         </div>
                       ))}

@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\Insight;
 use App\Models\PaperDownload;
 use App\Models\PaperOrder;
+use App\Services\InvoicePdfBuilder;
 use App\Services\SumoPodService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
@@ -270,6 +271,40 @@ class PaymentController extends Controller
     }
 
     /**
+     * Download or preview a crisp PDF invoice for an authorized order.
+     */
+    public function invoice(Request $request, string $order)
+    {
+        /** @var PaperOrder $paperOrder */
+        $paperOrder = PaperOrder::with('insight')->where('order_id', $order)->firstOrFail();
+
+        $token = (string) $request->query('token', '');
+        $hasToken = $token !== ''
+            && !empty($paperOrder->access_token)
+            && hash_equals((string) $paperOrder->access_token, $token);
+
+        $authorized = $hasToken
+            || $this->hasValidOrderAccess($request, $paperOrder, 'success')
+            || $this->hasValidOrderAccess($request, $paperOrder, 'invoice');
+
+        abort_unless($authorized, 403, 'Unauthorized invoice access.');
+
+        $pdfBytes = InvoicePdfBuilder::build($paperOrder);
+        $safeOrderId = Str::slug((string) $paperOrder->order_id) ?: 'order';
+        $filename = '8vice-invoice-' . strtoupper($safeOrderId) . '.pdf';
+        $disposition = $request->boolean('inline') ? 'inline' : 'attachment';
+
+        return response($pdfBytes, 200, [
+            'Content-Type' => 'application/pdf',
+            'Content-Disposition' => $disposition . '; filename="' . $filename . '"',
+            'Content-Length' => (string) strlen($pdfBytes),
+            'X-Content-Type-Options' => 'nosniff',
+            'Referrer-Policy' => 'no-referrer',
+            'Cache-Control' => 'no-store, private',
+        ]);
+    }
+
+    /**
      * Serve the purchased PDF (preview page by default, inline stream, or download).
      */
     public function download(Request $request, string $order)
@@ -398,6 +433,7 @@ class PaymentController extends Controller
                 'has_file' => $this->resolvePaperFile($order->insight) !== null,
                 'view_url' => route('paper.download', ['order' => $order->order_id, 'token' => $order->access_token]),
                 'download_url' => route('paper.download', ['order' => $order->order_id, 'token' => $order->access_token, 'dl' => 1]),
+                'invoice_url' => route('payment.invoice', ['order' => $order->order_id, 'token' => $order->access_token]),
             ];
         })->all();
 
@@ -436,6 +472,13 @@ class PaymentController extends Controller
             ? route('paper.download', ['order' => $order->order_id, 'token' => $order->access_token])
             : null;
 
+        $invoiceUrl = $includeSensitive && !empty($order->access_token)
+            ? route('payment.invoice', ['order' => $order->order_id, 'token' => $order->access_token])
+            : null;
+        $invoiceInlineUrl = $includeSensitive && !empty($order->access_token)
+            ? route('payment.invoice', ['order' => $order->order_id, 'token' => $order->access_token, 'inline' => 1])
+            : null;
+
         return [
             'order_id' => $order->order_id,
             'status' => $order->status,
@@ -443,6 +486,10 @@ class PaymentController extends Controller
             'amount' => $order->amount,
             'currency' => $order->currency,
             'buyer_name' => $includeSensitive ? $order->buyer_name : null,
+            'buyer_email' => $includeSensitive ? $order->buyer_email : null,
+            'payment_method' => $includeSensitive
+                ? ($order->payment_method ?: $order->payment_method_type_code ?: null)
+                : null,
             'paid_at' => $order->paid_at?->toIso8601String(),
             'insight_title' => $order->insight?->t,
             'insight_slug' => $order->insight?->slug,
@@ -456,6 +503,8 @@ class PaymentController extends Controller
             'download_url' => $canShare
                 ? route('paper.download', ['order' => $order->order_id, 'token' => $order->access_token, 'dl' => 1])
                 : null,
+            'invoice_url' => $invoiceUrl,
+            'invoice_inline_url' => $invoiceInlineUrl,
         ];
     }
 

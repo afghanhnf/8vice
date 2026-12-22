@@ -1,4 +1,37 @@
 /**
+ * Copies text to the clipboard using Clipboard API with a legacy fallback
+ * so copy buttons also work inside restricted/older mobile browsers.
+ */
+export async function copyTextToClipboard(text) {
+  if (!text) return false;
+  try {
+    if (navigator?.clipboard?.writeText) {
+      await navigator.clipboard.writeText(text);
+      return true;
+    }
+  } catch {
+    // Fall back to execCommand below
+  }
+
+  try {
+    const textarea = document.createElement('textarea');
+    textarea.value = text;
+    textarea.setAttribute('readonly', '');
+    textarea.style.position = 'fixed';
+    textarea.style.left = '-9999px';
+    textarea.style.opacity = '0';
+    document.body.appendChild(textarea);
+    textarea.focus();
+    textarea.select();
+    const ok = document.execCommand('copy');
+    document.body.removeChild(textarea);
+    return ok;
+  } catch {
+    return false;
+  }
+}
+
+/**
  * Formats an integer amount into Indonesian Rupiah display string (e.g. "Rp 1.490.000").
  */
 export function formatRupiah(amount) {

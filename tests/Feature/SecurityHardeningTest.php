@@ -380,4 +380,70 @@ class SecurityHardeningTest extends TestCase
         $this->assertSame('Rina Wijaya', $created->buyer_name);
         $this->assertSame('rina@example.com', $created->buyer_email);
     }
+
+    public function test_invoice_pdf_download_is_authorized_and_returns_valid_pdf_with_order_id(): void
+    {
+        $insight = Insight::create([
+            'slug' => 'invoice-paper-test',
+            't' => [
+                'en' => 'Indonesia-China Cross-Border Industrial Strategy Report 2026',
+                'id' => 'Laporan Strategi Industri Lintas Batas Indonesia-China 2026',
+            ],
+            'cat' => 'Research',
+            'rt' => '15 min',
+            'status' => 'Publish',
+            'is_research_paper' => true,
+            'paper_price_idr' => 350000,
+            'paper_pages' => 58,
+        ]);
+
+        $order = PaperOrder::create([
+            'order_id' => '8V-INV9-4K2M',
+            'insight_id' => $insight->id,
+            'amount' => 350000,
+            'currency' => 'IDR',
+            'status' => 'completed',
+            'payment_method_type_code' => 'QRIS',
+            'buyer_name' => 'Hendra Gunawan',
+            'buyer_email' => 'hendra@company.co.id',
+            'buyer_whatsapp' => '+628123456789',
+            'access_token' => str_repeat('e', 64),
+            'paid_at' => now(),
+        ]);
+
+        // Unauthenticated invoice download MUST be forbidden (403)
+        $this->get('/payment/invoice/' . $order->order_id)->assertStatus(403);
+
+        // Unauthorized /payment/success must not leak buyer_email or invoice_url
+        $unauthSuccess = $this->get('/payment/success/' . $order->order_id);
+        $unauthProps = $unauthSuccess->viewData('page')['props']['order'];
+        $this->assertNull($unauthProps['buyer_email']);
+        $this->assertNull($unauthProps['invoice_url']);
+        $this->assertNull($unauthProps['invoice_inline_url']);
+
+        // Signed /payment/success exposes buyer_email & invoice_url
+        $sig = app(SumoPodService::class)->receiptSignature('success', $order);
+        $authSuccess = $this->get('/payment/success/' . $order->order_id . '?sig=' . $sig);
+        $authProps = $authSuccess->viewData('page')['props']['order'];
+        $this->assertSame('hendra@company.co.id', $authProps['buyer_email']);
+        $this->assertStringContainsString('/payment/invoice/' . $order->order_id, (string) $authProps['invoice_url']);
+
+        // Valid token downloads a valid PDF containing the Order ID
+        $pdfResp = $this->get('/payment/invoice/' . $order->order_id . '?token=' . $order->access_token);
+        $pdfResp->assertStatus(200);
+        $pdfResp->assertHeader('Content-Type', 'application/pdf');
+        $pdfResp->assertHeader('X-Content-Type-Options', 'nosniff');
+        $pdfResp->assertHeader('Referrer-Policy', 'no-referrer');
+        $this->assertStringContainsString('attachment;', (string) $pdfResp->headers->get('Content-Disposition'));
+        $bytes = (string) $pdfResp->getContent();
+        $this->assertStringStartsWith('%PDF-1.4', $bytes);
+        $this->assertStringContainsString('%%EOF', $bytes);
+        $this->assertStringContainsString('8V-INV9-4K2M', $bytes);
+        $this->assertStringContainsString('Hendra Gunawan', $bytes);
+
+        // Valid Order ID library response also exposes invoice_url
+        $lib = $this->postJson('/papers/library', ['order_id' => $order->order_id]);
+        $lib->assertStatus(200);
+        $this->assertStringContainsString('/payment/invoice/' . $order->order_id, (string) $lib->json('purchased.0.invoice_url'));
+    }
 }

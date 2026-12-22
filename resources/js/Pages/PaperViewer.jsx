@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { Head } from '@inertiajs/react';
 import Link from '@/Components/LocalizedLink';
 import { useTranslation } from '@/Contexts/TranslationContext';
+import { copyTextToClipboard } from '@/utils/researchPaperHelper';
 
 function getTitle(t, lang) {
   if (!t) return '';
@@ -17,12 +18,10 @@ export default function PaperViewer({ order }) {
 
   const copyOrderId = async () => {
     if (!order?.order_id) return;
-    try {
-      await navigator.clipboard.writeText(order.order_id);
+    const ok = await copyTextToClipboard(order.order_id);
+    if (ok) {
       setCopiedId(true);
       setTimeout(() => setCopiedId(false), 2200);
-    } catch {
-      // Clipboard fallback ignored
     }
   };
 
@@ -63,6 +62,16 @@ export default function PaperViewer({ order }) {
         </div>
 
         <div className="pv-topbar__actions">
+          {order?.invoice_url && (
+            <a
+              href={order.invoice_url}
+              download
+              className="pv-btn pv-btn--ghost"
+            >
+              <span>🧾 {isCn ? '下载发票' : isId ? 'Invoice PDF' : 'Invoice PDF'}</span>
+            </a>
+          )}
+
           {order?.inline_url && (
             <a
               href={order.inline_url}
@@ -117,9 +126,14 @@ export default function PaperViewer({ order }) {
               : 'If preview does not render on mobile, open or download directly:'}
           </span>
           <div className="pv-mobile-bar__btns">
-            {order?.inline_url && (
+          {order?.inline_url && (
               <a href={order.inline_url} target="_blank" rel="noopener noreferrer" className="pv-btn pv-btn--ghost">
                 {isCn ? '打开 PDF' : isId ? 'Buka PDF' : 'Open PDF'}
+              </a>
+            )}
+            {order?.invoice_url && (
+              <a href={order.invoice_url} download className="pv-btn pv-btn--ghost">
+                🧾 {isCn ? '发票 PDF' : isId ? 'Invoice PDF' : 'Invoice PDF'}
               </a>
             )}
             {order?.download_url && (

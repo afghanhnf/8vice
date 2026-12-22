@@ -347,6 +347,11 @@ Route::post('/insights/{slug}/checkout', [PaymentController::class, 'checkout'])
 Route::post('/papers/library', [PaymentController::class, 'library'])
     ->middleware('throttle:10,1');
 
+// Gated PDF invoice download for an order (token, HMAC signature, or verified session).
+Route::get('/payment/invoice/{order}', [PaymentController::class, 'invoice'])
+    ->middleware('throttle:30,1')
+    ->name('payment.invoice');
+
 // Gated PDF viewer & download for a paid order.
 Route::get('/paper/download/{order}', [PaymentController::class, 'download'])
     ->middleware('throttle:30,1')
