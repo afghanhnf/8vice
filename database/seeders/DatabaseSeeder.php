@@ -108,17 +108,9 @@ class DatabaseSeeder extends Seeder
             ]);
         }
 
-        // ─── 5. Clients (11 Active Logos) ───
+        // ─── 5. Clients (14 Active Logos) ───
         DB::table('clients')->truncate();
-        foreach (SeedData::getClients() as $client) {
-            DB::table('clients')->insert([
-                'name' => $client->name,
-                'glyph' => $client->glyph,
-                'image' => $client->image,
-                'created_at' => now(),
-                'updated_at' => now(),
-            ]);
-        }
+        $this->call(ClientSeeder::class);
 
         // ─── 6. The 6 Core Service Pillars ───
         DB::table('services')->truncate();

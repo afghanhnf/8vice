@@ -2544,7 +2544,7 @@ export default function Home({
                 {isCn ? '领军品牌与机构共同选择' : isId ? 'Pilihan Brand & Institusi Terkemuka' : 'Chosen by Leading Brands & Institutions'}
               </div>
               <div style={{ display: 'flex', flexDirection: 'column', gap: '16px', alignItems: 'center' }}>
-                {[clients.slice(0, 5), clients.slice(5)].map((rowClients, rowIdx) => (
+                {Array.from({ length: Math.ceil(clients.length / 5) }, (_, r) => clients.slice(r * 5, r * 5 + 5)).map((rowClients, rowIdx) => (
                   <div key={rowIdx} className="client-partner-row">
                     {rowClients.map((client, cIdx) => {
                       const imgSrc = client.image || client.logo;
@@ -2564,6 +2564,15 @@ export default function Home({
                       } else if (srcLower.includes('zhongnan') || nameLower.includes('zhongnan') || nameLower.includes('zoland')) {
                         logoHeight = '54px';
                         logoMaxWidth = '135px';
+                      } else if (srcLower.includes('etravel') || nameLower.includes('etravel')) {
+                        logoHeight = '60px';
+                        logoMaxWidth = '132px';
+                      } else if (srcLower.includes('zijian') || nameLower.includes('zijian')) {
+                        logoHeight = '34px';
+                        logoMaxWidth = '148px';
+                      } else if (srcLower.includes('jyt') || nameLower === 'jyt') {
+                        logoHeight = '36px';
+                        logoMaxWidth = '120px';
                       } else if (srcLower.includes('edutech') || nameLower.includes('edutech')) {
                         logoHeight = '44px';
                         logoMaxWidth = '142px';

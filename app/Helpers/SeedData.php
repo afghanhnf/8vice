@@ -5,7 +5,7 @@ namespace App\Helpers;
 class SeedData
 {
     /**
-     * 1. Clients & Partner Brands (11 Active Logos)
+     * 1. Clients & Partner Brands (14 Active Logos)
      */
     public static function getClients(): array
     {
@@ -21,6 +21,9 @@ class SeedData
             (object)['name' => 'Edutech', 'glyph' => 'E', 'image' => '/images/logos-client/edutech.webp', 'category' => 'Education & Digital Skills'],
             (object)['name' => 'AHA 2026', 'glyph' => 'A', 'image' => '/images/logos-client/aha.webp', 'category' => 'International Summit & Trade Mission'],
             (object)['name' => 'Guangdong Province Inbound Tourism Conference', 'glyph' => 'G', 'image' => '/images/logos-client/guangdong.webp', 'category' => 'Government & Institutional Liaison'],
+            (object)['name' => 'Etravel Marketing', 'glyph' => 'E', 'image' => '/images/logos-client/etravel-marketing.webp', 'category' => 'Travel & Destination Marketing'],
+            (object)['name' => 'Shandong Zijian Group', 'glyph' => '淄', 'image' => '/images/logos-client/shandong-zijian.webp', 'category' => 'Construction & Infrastructure'],
+            (object)['name' => 'JYT', 'glyph' => 'J', 'image' => '/images/logos-client/jyt.webp', 'category' => 'Technology & Enterprise'],
         ];
     }
 
