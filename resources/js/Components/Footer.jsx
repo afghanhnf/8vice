@@ -214,7 +214,6 @@ export default function Footer() {
               <div className="footer__nav-list">
                 <Link href="/about">{t('nav.about') || (isCn ? '关于我们' : isId ? 'Tentang Kami' : 'About Us')}</Link>
                 <Link href="/services">{t('nav.services') || (isCn ? '我们的服务' : isId ? 'Layanan Kami' : 'Our Services')}</Link>
-                <Link href="/insights">{t('nav.insights_partnerships') || (isCn ? '商业洞察与合作' : isId ? 'Wawasan & Kemitraan' : 'Insights & Partnerships')}</Link>
                 <Link href="/contact">{t('nav.contact') || (isCn ? '联系我们' : isId ? 'Hubungi Kami' : 'Contact Us')}</Link>
               </div>
             </div>

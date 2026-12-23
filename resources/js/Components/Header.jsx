@@ -778,10 +778,7 @@ export default function Header() {
               </Link>
             </div>
 
-            {/* Insights & Partnerships */}
-            <div className="nav__item">
-              <Link href="/insights" className={`nav__link${(isActive('/insights') || isActive('/article')) ? ' is-current' : ''}`}>{t('nav.insights_partnerships')}</Link>
-            </div>
+            {/* Note: Insights & Partnerships menu hidden per client instruction */}
 
             {/* Contact Us (White Opacity Pill, Single-Line) */}
             <div className="nav__item" style={{ marginLeft: '6px' }}>
@@ -933,7 +930,7 @@ export default function Header() {
         </div>
         <Link className={`drawer__link${isActive('/about') ? ' is-current' : ''}`} href="/about" onClick={() => setIsMobileMenuOpen(false)}>{t('nav.about')}</Link>
         <Link className={`drawer__link${isActive('/services') ? ' is-current' : ''}`} href="/services" onClick={() => setIsMobileMenuOpen(false)}>{t('nav.services')}</Link>
-        <Link className={`drawer__link${(isActive('/insights') || isActive('/article')) ? ' is-current' : ''}`} href="/insights" onClick={() => setIsMobileMenuOpen(false)}>{t('nav.insights_partnerships')}</Link>
+        {/* Note: Insights & Partnerships menu hidden per client instruction */}
         <div style={{ marginTop: '16px', marginBottom: '8px' }}>
           <Link
             className="nav__contact-pill"
