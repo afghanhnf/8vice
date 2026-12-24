@@ -117,12 +117,14 @@ $pageRoutes = function() use ($resolveLangPrefix) {
     Route::get('/', [HomeController::class, 'index']);
     Route::get('/home-2', [HomeController::class, 'home2']);
     
-    Route::get('/about', function () { 
-        $profiles = \App\Models\Profile::orderBy('sort_order', 'asc')->get();
+    Route::get('/about', function () {
+        $hasProfilesInDb = \App\Models\Profile::exists();
+        $profiles = \App\Models\Profile::active()->orderBy('sort_order', 'asc')->get();
         return Inertia::render('About', [
-            'profiles' => $profiles->isEmpty() ? collect(\App\Helpers\SeedData::getProfiles()) : $profiles,
+            'profiles' => $hasProfilesInDb ? $profiles : collect(\App\Helpers\SeedData::getProfiles()),
+            'hasProfilesInDb' => $hasProfilesInDb,
             'pageContent' => \App\Models\PageContent::getForLocale('about', app()->getLocale()),
-        ]); 
+        ]);
     });
     
     Route::get('/services', function () {

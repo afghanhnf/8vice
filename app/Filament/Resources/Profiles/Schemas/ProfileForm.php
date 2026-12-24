@@ -8,6 +8,7 @@ use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\FileUpload;
 use Filament\Forms\Components\Repeater;
 use Filament\Forms\Components\TagsInput;
+use Filament\Forms\Components\Toggle;
 use Filament\Schemas\Components\Group;
 use Filament\Schemas\Components\Section;
 use Filament\Schemas\Components\Tabs;
@@ -42,6 +43,11 @@ class ProfileForm
                             ->numeric()
                             ->default(0)
                             ->helperText('Lower numbers appear first.'),
+                        Toggle::make('is_archived')
+                            ->label('Archive (Hide from Website)')
+                            ->helperText('When enabled, this profile will not be shown on /about.')
+                            ->default(false)
+                            ->columnSpanFull(),
                     ]),
 
                 Section::make('Role, Expertise, Bio & Experiences (Multilingual EN / ID / CN)')

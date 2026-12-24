@@ -125,7 +125,7 @@ function ModernCityBg({ opacity = 0.28, flip = false }) {
   );
 }
 
-export default function About({ profiles = [], pageContent = null }) {
+export default function About({ profiles = [], hasProfilesInDb = false, pageContent = null }) {
   const { lang } = useTranslation();
   const isId = lang === 'id';
   const isCn = lang === 'cn';
@@ -1352,8 +1352,12 @@ export default function About({ profiles = [], pageContent = null }) {
       });
     }
 
+    if (hasProfilesInDb) {
+      return [];
+    }
+
     return fallbackPeople;
-  }, [profiles, rawCopy.people, pageContent, lang]);
+  }, [profiles, hasProfilesInDb, rawCopy.people, pageContent, lang]);
 
   return (
     <MainLayout>
@@ -2973,7 +2977,7 @@ export default function About({ profiles = [], pageContent = null }) {
         {/* ========================================================================= */}
         {/* 04 · THE MINDS BEHIND THE MOVE (OUR LEADERSHIP TEAM)                      */}
         {/* ========================================================================= */}
-        {vis.show_people !== false && (
+        {vis.show_people !== false && peopleList.length > 0 && (
         <section
           id="people-behind-8vice"
           style={{

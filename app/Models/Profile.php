@@ -22,5 +22,18 @@ class Profile extends Model
         'socials' => 'array',
         'quote_title' => 'array',
         'quote_message' => 'array',
+        'is_archived' => 'boolean',
     ];
+
+    public function scopeActive($query)
+    {
+        return $query->where(function ($q) {
+            $q->where('is_archived', false)->orWhereNull('is_archived');
+        });
+    }
+
+    public function scopeArchived($query)
+    {
+        return $query->where('is_archived', true);
+    }
 }
