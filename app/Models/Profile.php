@@ -18,6 +18,7 @@ class Profile extends Model
         'description' => 'array',
         'short_bio' => 'array',
         'experiences' => 'array',
+        'experiences_summary' => 'array',
         'focus_tags' => 'array',
         'socials' => 'array',
         'quote_title' => 'array',

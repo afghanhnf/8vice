@@ -80,6 +80,11 @@ class ProfileForm
                                         ->reorderable()
                                         ->addActionLabel('Add Experience (EN)')
                                         ->defaultItems(0),
+                                    Textarea::make('experiences_summary.en')
+                                        ->label('[EN] Closing Summary Paragraph (Below List)')
+                                        ->rows(3)
+                                        ->helperText('Optional paragraph displayed below the bullet list in the right column (without bullet).')
+                                        ->maxLength(1200),
                                 ]),
                                 Tabs\Tab::make('Indonesian (ID)')->schema([
                                     TextInput::make('role.id')
@@ -102,6 +107,11 @@ class ProfileForm
                                         ->reorderable()
                                         ->addActionLabel('Tambah Pengalaman (ID)')
                                         ->defaultItems(0),
+                                    Textarea::make('experiences_summary.id')
+                                        ->label('[ID] Paragraf Ringkasan (Di Bawah List)')
+                                        ->rows(3)
+                                        ->helperText('Opsional: ditampilkan sebagai paragraf tanpa bullet di kolom kanan.')
+                                        ->maxLength(1200),
                                 ]),
                                 Tabs\Tab::make('Mandarin (CN)')->schema([
                                     TextInput::make('role.cn')
@@ -124,6 +134,11 @@ class ProfileForm
                                         ->reorderable()
                                         ->addActionLabel('添加履历条目 (CN)')
                                         ->defaultItems(0),
+                                    Textarea::make('experiences_summary.cn')
+                                        ->label('[CN] 列表下方总结段落')
+                                        ->rows(3)
+                                        ->helperText('可选：显示在右侧列表下方的无圆点总结段落。')
+                                        ->maxLength(1200),
                                 ]),
                             ]),
 

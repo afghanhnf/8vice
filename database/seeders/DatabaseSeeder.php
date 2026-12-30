@@ -179,6 +179,7 @@ class DatabaseSeeder extends Seeder
                     'cn' => $cnBio,
                 ]),
                 'experiences' => $this->json($profile->experiences ?? ['en' => [], 'id' => [], 'cn' => []]),
+                'experiences_summary' => isset($profile->experiences_summary) ? $this->json($profile->experiences_summary) : null,
                 'focus_tags' => $this->json($profile->focus_tags),
                 'socials' => $this->json($profile->socials),
                 'quote_title' => $this->json([

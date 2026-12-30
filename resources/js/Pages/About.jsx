@@ -388,15 +388,15 @@ export default function About({ profiles = [], hasProfilesInDb = false, pageCont
             email: 'mailto:Heldachandra@gmail.com'
           },
           experiences: [
-            '印度尼西亚共和国创意经济部专家顾问',
-            '前雅加达地铁公司 (PT. MRT Jakarta) 监事会委员会成员',
-            '前印度尼西亚第二机场公司 (PT. Angkasa Pura II Tbk.，国有企业) 非航空商业顾问',
-            'Communic 8 创始人兼首席执行官',
-            '根塔拉研究所 (Gentala Institute) 执行合伙人',
-            '20余年私营部门实战经验，深耕战略商业咨询、市场营销及整合营销传播领域。',
-            '受邀担任印尼多所高校客座讲师，分享商业战略、市场营销与品牌传播专业见解。',
-            '中国市场准入顾问，为中国企业在印度尼西亚的市场准入、业务拓展及战略合作提供咨询支持。'
-          ]
+            '印度尼西亚共和国创意经济部专家顾问。',
+            '前雅加达地铁公司 (PT MRT Jakarta) 监事会委员会成员。',
+            '前印度尼西亚第二机场公司 (PT Angkasa Pura II (Persero)，国有企业) 非航空商业顾问。',
+            'Communic 8 (PT Mitra Mega Komunika) 创始人兼首席执行官。',
+            '根塔拉研究所 (Gentala Institute) 执行合伙人。',
+            '中国市场准入顾问，为中国企业在印度尼西亚的市场准入、业务拓展及战略合作提供咨询支持。',
+            '受邀担任印尼多所高校客座讲师，分享商业战略、市场营销与品牌传播专业见解。'
+          ],
+          experienceSummary: '拥有20余年战略商业咨询、企业发展、市场营销战略、政企与机构沟通以及整合营销传播专业经验。'
         },
         {
           id: 'gandhi',
@@ -417,13 +417,14 @@ export default function About({ profiles = [], hasProfilesInDb = false, pageCont
             email: 'mailto:hello@8vice.com'
           },
           experiences: [
-            '南洋桥传媒有限公司 (Nanyang Bridge Media, co. Ltd) 首席执行官',
-            '红白中国 (Red&White China) 首席执行官',
-            '具备房地产咨询与物业投资实战经验，深度参与中国房地产市场及国际投资机遇。',
-            '在《印尼商报》任职期间积累了丰富的媒体关系、企业传播、商务拓展及印中双边交流经验。',
-            '在印尼力宝集团 (Lippo Group Indonesia) 积累了多元产业企业业务拓展、战略合作及多元化商业运营经验。',
-            '参与印尼航展基金会 (Air Show Foundation – Indonesia)，推动航空产业倡议、机构关系对接、战略合作及印尼航空业发展。'
-          ]
+            '南洋桥传媒有限公司 (Nanyang Bridge Media Co., Ltd.) 首席执行官。',
+            '红白中国 (Red & White China) 首席执行官。',
+            '具备房地产咨询与物业投资专业经验，深度参与中国房地产市场及国际投资机遇。',
+            '曾任职于《印尼商报》(Indonesia Shangbao)，在媒体关系、企业传播、商务拓展及印中交流领域积累了丰富经验。',
+            '曾任职于印尼力宝集团 (Lippo Group Indonesia)，涵盖企业业务拓展、战略合作及跨行业多元化商业运营。',
+            '参与印尼航展基金会 (Air Show Foundation Indonesia)，支持航空产业倡议、机构关系对接、战略合作及航空业发展。'
+          ],
+          experienceSummary: '专业领域涵盖中国商务关系、投资机遇、企业发展、媒体合作以及印尼与中国之间的跨境战略伙伴关系。'
         },
         {
           id: 'christine',
@@ -471,16 +472,16 @@ export default function About({ profiles = [], hasProfilesInDb = false, pageCont
             email: 'mailto:hello@8vice.com'
           },
           experiences: [
-            '印度尼西亚网络安全论坛 (ICSF) 顾问及参与专家',
-            '根塔拉研究所 (Gentala Institute) 中国部资深中国事务专家',
-            '印度尼西亚空军力量研究中心 (PSAPI) 防空战略与装备 MRO 顾问',
-            '核电技术与国际合作顾问',
-            '印尼国家电力理工学院 (IT PLN) 与华北电力大学 (NCEPU) 校际合作促进人',
-            '北京理工大学 (BIT) 外骨骼技术研发国际战略规划顾问',
-            '曾任 Pegasus Capital International 融资与本地化顾问（涵盖东加里曼丹燃煤电厂、乌兰巴托隧道工程及 Nalgar Khundii 铜金矿项目）',
+            '资深中国事务专家',
             '曾任中影巨幕有限公司 (China Film Giant Screen Co., Ltd.) 国际业务发展总监',
-            '曾任中国电影电视技术学会 (CSMPTE) 先进影像专业委员会委员',
-            '曾任印尼 Cinemaxx 娱乐项目、美国 Barco America 及拉斯维加斯院线技术与营销顾问'
+            '北京理工大学 (BIT) 国际战略规划顾问',
+            '曾任 Pegasus Capital International 融资与本地化顾问',
+            '印尼 Cinemaxx 娱乐项目、美国 Barco USA 及拉斯维加斯技术与营销顾问',
+            '印尼国家电力理工学院 (IT PLN) 与华北电力大学 (NCEPU) 机构合作促进人',
+            '中国电影电视技术学会 (CSMPTE) 先进影像专业委员会委员',
+            '印度尼西亚网络安全论坛 (ICSF) 网络安全与数字安全顾问',
+            '印度尼西亚空军力量研究中心 (PSAPI) 战略顾问',
+            '国际技术合作顾问'
           ]
         }
       ],
@@ -718,7 +719,7 @@ export default function About({ profiles = [], hasProfilesInDb = false, pageCont
         peopleTitle: 'Dibangun di Atas Pengalaman. Digerakkan oleh Koneksi.',
         peopleLead:
           'Puluhan tahun pengalaman konsultasi di sektor pemerintahan, BUMN, dan swasta—kini hadir untuk mendukung ekspansi pasar Anda.',
-        experiencesHeading: 'Pengalaman',
+        experiencesHeading: 'Pengalaman Profesional',
         peopleClickHint: 'Lihat profil lengkap',
         peopleModalClose: 'Tutup Profil',
         peopleModalLabel: 'PESAN DARI TIM KEPEMIMPINAN 8 VICE',
@@ -741,15 +742,15 @@ export default function About({ profiles = [], hasProfilesInDb = false, pageCont
               email: 'mailto:Heldachandra@gmail.com'
             },
             experiences: [
-              'Expert Advisor, Kementerian Ekonomi Kreatif Republik Indonesia',
-              'Mantan Komite Dewan Komisaris, PT. MRT Jakarta',
-              'Mantan Konsultan Bisnis Non-Aeronautika, PT. Angkasa Pura II Tbk. (BUMN Indonesia)',
-              'Founder & CEO, Communic 8',
-              'Managing Partner, Gentala Institute',
-              'Pengalaman 20+ Tahun di Sektor Swasta dalam konsultasi bisnis strategis, pemasaran, dan komunikasi pemasaran terpadu.',
-              'Dosen Tamu di berbagai universitas di seluruh Indonesia, membagikan keahlian di bidang strategi bisnis, pemasaran, dan komunikasi.',
-              'Konsultan Masuk Pasar Tiongkok, mendampingi perusahaan Tiongkok dalam ekspansi pasar, pengembangan bisnis, dan kemitraan strategis di Indonesia.'
-            ]
+              'Expert Advisor, Kementerian Ekonomi Kreatif Republik Indonesia.',
+              'Mantan Anggota Komite Dewan Komisaris, PT MRT Jakarta.',
+              'Mantan Konsultan Bisnis Non-Aviasi, PT Angkasa Pura II (Persero), Badan Usaha Milik Negara (BUMN) Indonesia.',
+              'Founder & CEO, Communic 8 (PT Mitra Mega Komunika).',
+              'Managing Partner, Gentala Institute.',
+              'Konsultan Masuk Pasar Tiongkok, mendampingi perusahaan Tiongkok dalam masuk pasar Indonesia, pengembangan bisnis, dan kemitraan strategis.',
+              'Dosen Tamu di berbagai universitas di seluruh Indonesia, membagikan keahlian di bidang strategi bisnis, pemasaran, dan komunikasi.'
+            ],
+            experienceSummary: 'Lebih dari 20 tahun pengalaman profesional di bidang konsultasi bisnis strategis, pengembangan korporasi, strategi pemasaran, hubungan pemerintah dan kelembagaan, serta komunikasi pemasaran terpadu.'
           },
           {
             id: 'gandhi',
@@ -770,13 +771,14 @@ export default function About({ profiles = [], hasProfilesInDb = false, pageCont
               email: 'mailto:hello@8vice.com'
             },
             experiences: [
-              'CEO Nanyang Bridge Media, co. Ltd',
-              'CEO Red&White China',
-              'Pengalaman profesional dalam konsultansi real estat dan investasi properti dengan eksposur pada pasar properti Tiongkok serta peluang investasi internasional.',
-              'Eksposur profesional pada hubungan media, komunikasi korporat, jejaring bisnis, dan keterlibatan Indonesia–Tiongkok saat di Indonesia Shangbao',
-              'Eksposur pada pengembangan bisnis korporat, kemitraan strategis, dan operasional bisnis terdiversifikasi lintas industri di Lippo Group Indonesia',
-              'Keterlibatan di Air Show Foundation – Indonesia, inisiatif industri penerbangan, hubungan kelembagaan, kemitraan strategis, dan pengembangan sektor aviasi Indonesia.'
-            ]
+              'CEO, Nanyang Bridge Media Co., Ltd.',
+              'CEO, Red & White China.',
+              'Pengalaman profesional dalam konsultansi real estat dan investasi properti, dengan eksposur pada pasar properti Tiongkok serta peluang investasi internasional.',
+              'Mantan keterlibatan profesional di Indonesia Shangbao, dengan pengalaman dalam hubungan media, komunikasi korporat, jejaring bisnis, dan keterlibatan Indonesia–Tiongkok.',
+              'Pengalaman profesional di lingkungan Lippo Group Indonesia, mencakup pengembangan bisnis korporat, kemitraan strategis, dan operasional bisnis terdiversifikasi lintas industri.',
+              'Keterlibatan di Air Show Foundation Indonesia, mendukung inisiatif industri penerbangan, hubungan kelembagaan, kemitraan strategis, dan pengembangan sektor aviasi.'
+            ],
+            experienceSummary: 'Keahlian profesional mencakup hubungan bisnis Tiongkok, peluang investasi, pengembangan korporasi, keterlibatan media, serta kemitraan strategis lintas batas antara Indonesia dan Tiongkok.'
           },
           {
             id: 'christine',
@@ -824,16 +826,16 @@ export default function About({ profiles = [], hasProfilesInDb = false, pageCont
               email: 'mailto:hello@8vice.com'
             },
             experiences: [
-              'Penasihat dan partisipan, Indonesia Cyber Security Forum (ICSF)',
-              'Senior China Affair Specialist, Gentala Institute China Desk',
-              'Penasihat Strategi Pertahanan Udara dan Peralatan MRO, Indonesian Air Power Study Center (PSAPI)',
-              'Penasihat Teknologi Nuklir dan Kolaborasi Internasional',
-              'Fasilitator antara Institut Teknologi PLN (IT PLN) dan North China Electric Power University (NCEPU)',
-              'Konsultan Perencanaan Strategis Internasional untuk Pengembangan Teknologi Eksoskeleton, Beijing Institute of Technology (BIT)',
-              'Mantan Konsultan Keuangan dan Lokalisasi untuk Pegasus Capital International (PLTU Kalimantan Timur, Proyek Terowongan Ulaanbaatar, dan Proyek Tambang Tembaga/Emas Nalgar Khundii).',
+              'Senior China Affairs Specialist',
               'Mantan Head of International Business Development, China Film Giant Screen Co., Ltd.',
-              'Mantan Anggota Dewan, Advanced Imaging Committee, China Society of Motion Picture and Television Engineers (CSMPTE)',
-              'Mantan Penasihat Teknologi & Pemasaran untuk Proyek Hiburan Cinemaxx di Indonesia, Barco America, dan Las Vegas'
+              'Konsultan Perencanaan Strategis Internasional, Beijing Institute of Technology (BIT)',
+              'Mantan Konsultan Keuangan dan Lokalisasi, Pegasus Capital International',
+              'Penasihat Teknologi & Pemasaran, Cinemaxx Entertainment Project (Indonesia, Barco USA, dan Las Vegas)',
+              'Fasilitator Kerja Sama Kelembagaan antara Institut Teknologi PLN (IT PLN) dan North China Electric Power University (NCEPU)',
+              'Anggota Dewan, Advanced Imaging Committee, China Society of Motion Picture and Television Engineers (CSMPTE)',
+              'Penasihat Keamanan Siber dan Keamanan Digital, Indonesia Cyber Security Forum (ICSF)',
+              'Penasihat Strategis, Indonesian Air Power Study Center (PSAPI)',
+              'Penasihat Kolaborasi Teknologi Internasional'
             ]
           }
         ],
@@ -1070,7 +1072,7 @@ export default function About({ profiles = [], hasProfilesInDb = false, pageCont
         peopleTitle: 'Built on Experience. Driven by Connection.',
         peopleLead:
           'Decades of combined advisory across government, SOEs, and private enterprise, now working for your market entry.',
-        experiencesHeading: 'Experiences',
+        experiencesHeading: 'Professional Experiences',
         peopleClickHint: 'View full profile',
         peopleModalClose: 'Close Profile',
         peopleModalLabel: 'A MESSAGE FROM THE 8 VICE LEADERSHIP TEAM',
@@ -1093,15 +1095,15 @@ export default function About({ profiles = [], hasProfilesInDb = false, pageCont
               email: 'mailto:Heldachandra@gmail.com'
             },
             experiences: [
-              'Expert Advisor, Ministry of Economic Creative Republic of Indonesia',
-              'Former Board of Commissioners Committee, PT. MRT Jakarta',
-              "Former Non Aeronautical Business Consultant, PT. Angkasa Pura II Tbk. (Indonesia’s State Owned Company)",
-              'Founder & CEO, Communic 8',
-              'Managing Partner, Gentala Institute',
-              '20+ Years of Private-Sector Experience in strategic business advisory, marketing, and integrated marketing communications.',
-              'Guest Lecturer at various universities across Indonesia, sharing expertise in business strategy, marketing, and communications.',
-              'China Market Entry Consultant, advising Chinese companies on market entry, business development, and strategic partnerships in Indonesia.'
-            ]
+              'Expert Advisor, Ministry of Creative Economy of the Republic of Indonesia.',
+              'Former Member of the Board of Commissioners Committee, PT MRT Jakarta.',
+              'Former Non-Aviation Business Consultant, PT Angkasa Pura II (Persero), an Indonesian State-Owned Enterprise.',
+              'Founder & CEO, Communic 8 (PT Mitra Mega Komunika).',
+              'Managing Partner, Gentala Institute.',
+              'China Market Entry Consultant, advising Chinese companies on Indonesian market entry, business development, and strategic partnerships.',
+              'Guest Lecturer at various universities across Indonesia, sharing expertise in business strategy, marketing, and communications.'
+            ],
+            experienceSummary: '20+ years of professional experience in strategic business advisory, corporate development, marketing strategy, government and institutional engagement, and integrated marketing communications.'
           },
           {
             id: 'gandhi',
@@ -1122,13 +1124,14 @@ export default function About({ profiles = [], hasProfilesInDb = false, pageCont
               email: 'mailto:hello@8vice.com'
             },
             experiences: [
-              'CEO Nanyang Bridge Media, co. Ltd',
-              'CEO Red&White China',
-              "Professional experience in real estate consultancy, property investment with exposure to China's property market and international investment opportunities.",
-              'Professional exposure to media relations, corporate communications, business networking, and Indonesia–China engagement when in Indonesia Shangbao',
-              'Exposure to corporate business development, strategic partnerships, and diversified business operations across multiple industries in Lippo Group Indonesia',
-              'Involvement in Air Show Foundation – Indonesia, aviation industry initiatives, institutional relations, strategic partnerships, and aviation sector development Indonesia.'
-            ]
+              'CEO, Nanyang Bridge Media Co., Ltd.',
+              'CEO, Red & White China.',
+              "Professional experience in real estate consultancy and property investment, with exposure to China's property market and international investment opportunities.",
+              'Former professional involvement with Indonesia Shangbao, gaining experience in media relations, corporate communications, business networking, and Indonesia–China engagement.',
+              'Professional experience within Lippo Group Indonesia, covering corporate business development, strategic partnerships, and diversified business operations across multiple industries.',
+              'Involvement in Air Show Foundation Indonesia, supporting aviation industry initiatives, institutional relations, strategic partnerships, and aviation sector development.'
+            ],
+            experienceSummary: 'Professional expertise spans China business relations, investment opportunities, corporate development, media engagement, and cross-border strategic partnerships between Indonesia and China.'
           },
           {
             id: 'christine',
@@ -1176,16 +1179,16 @@ export default function About({ profiles = [], hasProfilesInDb = false, pageCont
               email: 'mailto:hello@8vice.com'
             },
             experiences: [
-              'Advisor and participant, Indonesia Cyber Security Forum (ICSF)',
-              'Senior China Affair Specialist, Gentala Institute China Desk',
-              'Air Defence Strategy and Equipment MRO Advisor, Indonesian Air Power Study Center (PSAPI)',
-              'Nuclear Technology and International Collaboration Advisor',
-              'Facilitator between Institut Teknologi PLN (IT PLN) and North China Electric Power University (NCEPU)',
-              'International Strategic Planning Consultant for Exoskeleton Technology Development, Beijing Institute of Technology (BIT)',
-              'Former Finance and Localization Consultant for Pegasus Capital International (Coal Power Plant East Kalimantan, Ulaanbaatar Tunnel Project and Nalgar Khundii Copper/Gold Mine Project.',
+              'Senior China Affairs Specialist',
               'Former Head of International Business Development, China Film Giant Screen Co., Ltd.',
-              'Former Board Member, Advanced Imaging Committee, China Society of Motion Picture and Television Engineers (CSMPTE)',
-              'Former Technology & Marketing Advisor for Cinemaxx Entertainment Project, (in Indonesia, Barco America, and Las Vegas)'
+              'International Strategic Planning Consultant, Beijing Institute of Technology (BIT)',
+              'Former Finance and Localization Consultant, Pegasus Capital International',
+              'Technology & Marketing Advisor, Cinemaxx Entertainment Project (Indonesia, Barco USA, and Las Vegas)',
+              'Facilitator of Institutional Cooperation between Institut Teknologi PLN (IT PLN) and North China Electric Power University (NCEPU)',
+              'Board Member, Advanced Imaging Committee, China Society of Motion Picture and Television Engineers (CSMPTE)',
+              'Cybersecurity and Digital Security Advisor, Indonesia Cyber Security Forum (ICSF)',
+              'Strategic Advisor, Indonesian Air Power Study Center (PSAPI)',
+              'International Technology Collaboration Advisor'
             ]
           }
         ],
@@ -1329,6 +1332,7 @@ export default function About({ profiles = [], hasProfilesInDb = false, pageCont
           ? dbBioText.split(/\n\s*\n+|\n+/).map((s) => s.trim()).filter(Boolean)
           : (base?.bioParagraphs || []);
         const dbExps = normalizeExpList(p.experiences_i18n || p.experiences, base?.experiences || []);
+        const dbExpSummary = pickLoc(p.experiences_summary_i18n || p.experiences_summary, base?.experienceSummary || '');
         const dbSocials = p.socials && typeof p.socials === 'object'
           ? { ...(base?.socials || {}), ...p.socials }
           : (base?.socials || {});
@@ -1348,6 +1352,7 @@ export default function About({ profiles = [], hasProfilesInDb = false, pageCont
           photo: resolvePhotoUrl(p.image, base?.photo || '/images/executive_profile_bw.webp'),
           socials: dbSocials,
           experiences: dbExps,
+          experienceSummary: dbExpSummary,
         };
       });
     }
@@ -3235,6 +3240,22 @@ export default function About({ profiles = [], hasProfilesInDb = false, pageCont
                         <li key={eIdx}>{exp}</li>
                       ))}
                     </ul>
+
+                    {Boolean(person.experienceSummary) && (
+                      <p
+                        className="about-person-exp-summary"
+                        style={{
+                          margin: '16px 0 0',
+                          paddingTop: '14px',
+                          borderTop: '1px solid rgba(255, 255, 255, 0.08)',
+                          fontSize: '13.5px',
+                          lineHeight: 1.65,
+                          color: 'rgba(255, 255, 255, 0.78)'
+                        }}
+                      >
+                        {person.experienceSummary}
+                      </p>
+                    )}
                   </div>
                 </div>
               ))}

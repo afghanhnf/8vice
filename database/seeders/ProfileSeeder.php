@@ -39,6 +39,9 @@ class ProfileSeeder extends Seeder
             if (!Schema::hasColumn('profiles', 'experiences')) {
                 $table->longText('experiences')->nullable()->after('short_bio');
             }
+            if (!Schema::hasColumn('profiles', 'experiences_summary')) {
+                $table->json('experiences_summary')->nullable()->after('experiences');
+            }
             if (!Schema::hasColumn('profiles', 'focus_tags')) {
                 $table->json('focus_tags')->nullable()->after('experiences');
             }
@@ -73,6 +76,7 @@ class ProfileSeeder extends Seeder
                     'expertise' => $seedProfile->expertise,
                     'short_bio' => $seedProfile->short_bio,
                     'experiences' => $seedProfile->experiences,
+                    'experiences_summary' => $seedProfile->experiences_summary ?? null,
                     'focus_tags' => $seedProfile->focus_tags,
                     'socials' => $seedProfile->socials,
                     'quote_title' => $seedProfile->quote_title,
