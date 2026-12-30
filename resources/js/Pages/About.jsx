@@ -460,7 +460,7 @@ export default function About({ profiles = [], hasProfilesInDb = false, pageCont
           chineseName: '何炜',
           jobTitle: 'Chief International Relation Officer',
           nameNote: 'Chief International Relation Officer',
-          subtitle: 'China Affairs & Industrial Collaboration',
+          subtitle: 'Advisor of China Industrial Collaboration',
           bioParagraphs: [
             '何炜（James He / Wei He）是一位拥有跨国多元经验的资深顾问，业务涵盖印度尼西亚、中国及国际市场的政府事务咨询、基础设施投融资、关键矿产资源以及文化娱乐科技产业。',
             '毕业于加拿大多伦多大学商学院，他兼具十余年中国电影集团国际业务拓展领导经验以及网络安全、能源合作、防空装备 MRO 与大型产业本地化咨询实绩。'
@@ -814,7 +814,7 @@ export default function About({ profiles = [], hasProfilesInDb = false, pageCont
             chineseName: '何炜',
             jobTitle: 'Chief International Relation Officer',
             nameNote: 'Chief International Relation Officer',
-            subtitle: 'China Affairs & Industrial Collaboration',
+            subtitle: 'Advisor of China Industrial Collaboration',
             bioParagraphs: [
               'James He (Wei He) adalah spesialis lintas batas dengan pengalaman luas di bidang advisori pemerintahan, pembiayaan infrastruktur, sumber daya kritis, dan teknologi hiburan di Indonesia, Tiongkok, maupun pasar internasional.',
               'Berpendidikan Commerce di University of Toronto, ia memadukan lebih dari satu dekade kepemimpinan pengembangan bisnis internasional di China Film Group dengan peran advisori strategis di bidang keamanan siber, kolaborasi energi, MRO pertahanan udara, serta lokalisasi industri berskala besar.'
@@ -1167,7 +1167,7 @@ export default function About({ profiles = [], hasProfilesInDb = false, pageCont
             chineseName: '何炜',
             jobTitle: 'Chief International Relation Officer',
             nameNote: 'Chief International Relation Officer',
-            subtitle: 'China Affairs & Industrial Collaboration',
+            subtitle: 'Advisor of China Industrial Collaboration',
             bioParagraphs: [
               'James He (Wei He) is a cross-border specialist with extensive experience across government advisory, infrastructure finance, critical resources, and entertainment technology in Indonesia, China, and international markets.',
               'Educated in Commerce at the University of Toronto, he pairs over a decade of international business development leadership at China Film Group with strategic advisory roles spanning cybersecurity, energy collaboration, air defense MRO, and large-scale industrial localization.'

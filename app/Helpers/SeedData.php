@@ -475,9 +475,9 @@ class SeedData
                     'cn' => 'Chief International Relation Officer',
                 ],
                 'expertise' => [
-                    'en' => 'China Affairs & Industrial Collaboration',
-                    'id' => 'China Affairs & Industrial Collaboration',
-                    'cn' => 'China Affairs & Industrial Collaboration',
+                    'en' => 'Advisor of China Industrial Collaboration',
+                    'id' => 'Advisor of China Industrial Collaboration',
+                    'cn' => 'Advisor of China Industrial Collaboration',
                 ],
                 'short_bio' => [
                     'en' => "James He (Wei He) is a cross-border specialist with extensive experience across government advisory, infrastructure finance, critical resources, and entertainment technology in Indonesia, China, and international markets.\n\nEducated in Commerce at the University of Toronto, he pairs over a decade of international business development leadership at China Film Group with strategic advisory roles spanning cybersecurity, energy collaboration, air defense MRO, and large-scale industrial localization.",
