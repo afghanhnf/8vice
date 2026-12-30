@@ -14,6 +14,7 @@ class AboutProfileUpdateSeeder extends Seeder
      * Non-destructively update:
      * 1) /about experiencesHeading -> "Professional Experiences" (EN) / "Pengalaman Profesional" (ID)
      * 2) James He, Helda Chandra & Gandhi Priambodho experiences (+ closing summary paragraphs)
+     * 3) Keep Christine Susanna Tjhin archived so she stays hidden from /about.
      *    without altering is_archived, sort_order, images, bios, or other profiles.
      *
      * Safe to run on production:
@@ -51,6 +52,15 @@ class AboutProfileUpdateSeeder extends Seeder
                 $profile->experiences_summary = $seed->experiences_summary;
             }
             $profile->save();
+        }
+
+        // 3. Ensure Christine Susanna Tjhin is marked archived (hidden from /about)
+        if (Schema::hasColumn('profiles', 'is_archived')) {
+            $christine = Profile::where('call_name', 'Christine Susanna Tjhin')->first();
+            if ($christine) {
+                $christine->is_archived = true;
+                $christine->save();
+            }
         }
     }
 }

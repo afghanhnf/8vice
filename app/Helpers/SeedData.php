@@ -440,6 +440,7 @@ class SeedData
                     ],
                 ],
                 'image' => '/images/profiles/christine_tjhin.webp',
+                'is_archived' => true,
                 'focus_tags' => ['Strategy & Policy', 'Institutional Relations', 'Sinology & China Affairs', 'FPCI'],
                 'socials' => [
                     'linkedin' => 'https://www.linkedin.com/in/christine-susanna-tjhin-0a9557b/',

@@ -199,6 +199,7 @@ class DatabaseSeeder extends Seeder
                 ]),
                 'image' => $profile->image,
                 'sort_order' => $profIdx++,
+                'is_archived' => (bool) ($profile->is_archived ?? false),
                 'created_at' => now(),
                 'updated_at' => now(),
             ]);

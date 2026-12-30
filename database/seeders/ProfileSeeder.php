@@ -57,6 +57,9 @@ class ProfileSeeder extends Seeder
             if (!Schema::hasColumn('profiles', 'sort_order')) {
                 $table->unsignedInteger('sort_order')->default(0)->after('quote_message');
             }
+            if (!Schema::hasColumn('profiles', 'is_archived')) {
+                $table->boolean('is_archived')->default(false)->after('sort_order');
+            }
         });
 
         foreach (SeedData::getProfiles() as $idx => $seedProfile) {
@@ -88,6 +91,7 @@ class ProfileSeeder extends Seeder
                     ],
                     'image' => $seedProfile->image,
                     'sort_order' => $idx + 1,
+                    'is_archived' => (bool) ($seedProfile->is_archived ?? false),
                 ]
             );
         }
