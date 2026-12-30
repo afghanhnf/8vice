@@ -470,9 +470,9 @@ class SeedData
                 'full_title' => 'James He',
                 'chinese_name' => '何炜',
                 'role' => [
-                    'en' => 'Chief International Affairs Officer',
-                    'id' => 'Chief International Affairs Officer',
-                    'cn' => 'Chief International Affairs Officer',
+                    'en' => 'Chief International Relation Officer',
+                    'id' => 'Chief International Relation Officer',
+                    'cn' => 'Chief International Relation Officer',
                 ],
                 'expertise' => [
                     'en' => 'China Affairs & Industrial Collaboration',

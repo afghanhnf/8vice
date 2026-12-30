@@ -48,6 +48,9 @@ class AboutProfileUpdateSeeder extends Seeder
             }
 
             $profile->experiences = $seed->experiences;
+            if ($name === 'James He' && isset($seed->role)) {
+                $profile->role = $seed->role;
+            }
             if ($hasSummaryCol && isset($seed->experiences_summary)) {
                 $profile->experiences_summary = $seed->experiences_summary;
             }

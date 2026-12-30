@@ -458,8 +458,8 @@ export default function About({ profiles = [], hasProfilesInDb = false, pageCont
           callName: 'James He',
           fullName: 'James He',
           chineseName: '何炜',
-          jobTitle: 'Chief International Affairs Officer',
-          nameNote: 'Chief International Affairs Officer',
+          jobTitle: 'Chief International Relation Officer',
+          nameNote: 'Chief International Relation Officer',
           subtitle: 'China Affairs & Industrial Collaboration',
           bioParagraphs: [
             '何炜（James He / Wei He）是一位拥有跨国多元经验的资深顾问，业务涵盖印度尼西亚、中国及国际市场的政府事务咨询、基础设施投融资、关键矿产资源以及文化娱乐科技产业。',
@@ -812,8 +812,8 @@ export default function About({ profiles = [], hasProfilesInDb = false, pageCont
             callName: 'James He',
             fullName: 'James He',
             chineseName: '何炜',
-            jobTitle: 'Chief International Affairs Officer',
-            nameNote: 'Chief International Affairs Officer',
+            jobTitle: 'Chief International Relation Officer',
+            nameNote: 'Chief International Relation Officer',
             subtitle: 'China Affairs & Industrial Collaboration',
             bioParagraphs: [
               'James He (Wei He) adalah spesialis lintas batas dengan pengalaman luas di bidang advisori pemerintahan, pembiayaan infrastruktur, sumber daya kritis, dan teknologi hiburan di Indonesia, Tiongkok, maupun pasar internasional.',
@@ -1165,8 +1165,8 @@ export default function About({ profiles = [], hasProfilesInDb = false, pageCont
             callName: 'James He',
             fullName: 'James He',
             chineseName: '何炜',
-            jobTitle: 'Chief International Affairs Officer',
-            nameNote: 'Chief International Affairs Officer',
+            jobTitle: 'Chief International Relation Officer',
+            nameNote: 'Chief International Relation Officer',
             subtitle: 'China Affairs & Industrial Collaboration',
             bioParagraphs: [
               'James He (Wei He) is a cross-border specialist with extensive experience across government advisory, infrastructure finance, critical resources, and entertainment technology in Indonesia, China, and international markets.',
